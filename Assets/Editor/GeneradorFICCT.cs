@@ -23,10 +23,10 @@ public static class GeneradorFICCT
     const int NumPisos = 4;
 
     // El terreno completo: patio y alrededores.
-    const float TerrenoXMin = -30f;
-    const float TerrenoXMax = 80f;
-    const float TerrenoZMin = -15f;
-    const float TerrenoZMax = 35f;
+    const float TerrenoXMin = -60f;
+    const float TerrenoXMax = 95f;
+    const float TerrenoZMin = -45f;
+    const float TerrenoZMax = 55f;
 
     // El edificio.
     const float LargoEdificio = 62f;        // en X
@@ -72,6 +72,141 @@ public static class GeneradorFICCT
         Bloque("Muro_Este", TerrenoXMax, -Grosor, TerrenoZMin, TerrenoXMax + Grosor, alto, TerrenoZMax, GrisOscuro, g);
 
         Debug.Log("Parte 1 lista: terreno, patio y muros del perímetro.");
+    }
+
+    // ================= PARTE 5: MINICIUDAD =================
+    // Calles, garaje con techo azul, cancha, árboles, postes y manzanas vecinas alrededor del edificio.
+    [MenuItem("FICCT/5 - Miniciudad (calles y entorno)")]
+    static void Parte5_Ciudad()
+    {
+        CargarMateriales();
+        Transform g = CrearGrupo("5_Miniciudad");
+
+        Material asfalto = Mat("FICCT_Asfalto", new Color(0.17f, 0.17f, 0.19f));
+        Material linea = Mat("FICCT_LineaBlanca", new Color(0.93f, 0.93f, 0.9f));
+        Material amarillo = Mat("FICCT_Amarillo", new Color(0.9f, 0.75f, 0.15f));
+        Material cancha = Mat("FICCT_Cancha", new Color(0.2f, 0.4f, 0.24f));
+        Material azulTecho = Mat("FICCT_AzulTecho", new Color(0.2f, 0.42f, 0.78f));
+        Material rojoAuto = Mat("FICCT_AutoRojo", new Color(0.75f, 0.12f, 0.12f));
+        Material plataAuto = Mat("FICCT_AutoPlata", new Color(0.72f, 0.74f, 0.76f));
+        Material guindaAuto = Mat("FICCT_AutoGuinda", new Color(0.45f, 0.1f, 0.15f));
+        Material blancoAuto = Mat("FICCT_AutoBlanco", new Color(0.92f, 0.92f, 0.92f));
+        Material hoja = Mat("FICCT_Hoja", new Color(0.16f, 0.45f, 0.2f));
+        Material tronco = Mat("FICCT_Tronco", new Color(0.4f, 0.28f, 0.18f));
+
+        // ---- Calles (asfalto) ----
+        Bloque("Calle_Oeste", -50f, -0.1f, TerrenoZMin, -36f, 0.03f, TerrenoZMax, asfalto, g);
+        Bloque("Calle_Sur", TerrenoXMin, -0.1f, -34f, TerrenoXMax, 0.03f, -24f, asfalto, g);
+        Bloque("Calle_Norte", TerrenoXMin, -0.1f, 36f, TerrenoXMax, 0.03f, 46f, asfalto, g);
+
+        // Línea central amarilla (tramos) y cruce peatonal frente al edificio.
+        for (float z = TerrenoZMin + 1f; z < TerrenoZMax - 2f; z += 4f)
+        {
+            if (z > 0f && z < 14f) { continue; }   // ahí va el cruce peatonal
+            Bloque("Linea_Oeste", -43.15f, 0.03f, z, -42.85f, 0.04f, z + 2f, amarillo, g);
+        }
+        for (float x = TerrenoXMin + 1f; x < TerrenoXMax - 2f; x += 4f)
+        {
+            Bloque("Linea_Sur", x, 0.03f, -29.15f, x + 2f, 0.04f, -28.85f, amarillo, g);
+            Bloque("Linea_Norte", x, 0.03f, 40.85f, x + 2f, 0.04f, 41.15f, amarillo, g);
+        }
+        for (float z = 2f; z < 14f; z += 1.2f)
+        {
+            Bloque("Cebra", -50f, 0.03f, z, -36f, 0.045f, z + 0.6f, linea, g);
+        }
+
+        // Aceras junto a las calles.
+        Bloque("Acera_Oeste", -36f, -0.05f, TerrenoZMin, -33f, 0.08f, TerrenoZMax, Concreto, g);
+        Bloque("Acera_Sur", TerrenoXMin, -0.05f, -24f, TerrenoXMax, 0.08f, -21f, Concreto, g);
+        Bloque("Acera_Norte", TerrenoXMin, -0.05f, 33f, TerrenoXMax, 0.08f, 36f, Concreto, g);
+
+        // ---- Garaje junto a la plaza: techo azul sobre postes, con autos debajo ----
+        float gx0 = 20f, gx1 = 46f, gz0 = -16f, gz1 = -10f;
+        Bloque("Garaje_suelo", gx0, -0.1f, gz0, gx1, 0.03f, gz1, asfalto, g);
+        Bloque("Garaje_techo", gx0 - 0.5f, 3.2f, gz0 - 0.5f, gx1 + 0.5f, 3.35f, gz1 + 0.5f, azulTecho, g);
+        for (float x = gx0; x <= gx1 + 0.1f; x += 6.5f)
+        {
+            Bloque("Garaje_posteS", x - 0.1f, 0f, gz0, x + 0.1f, 3.2f, gz0 + 0.2f, Metal, g);
+            Bloque("Garaje_posteN", x - 0.1f, 0f, gz1 - 0.2f, x + 0.1f, 3.2f, gz1, Metal, g);
+        }
+        Auto(g, 24f, -13f, true, rojoAuto);
+        Auto(g, 30.5f, -13f, true, plataAuto);
+        Auto(g, 37f, -13f, true, guindaAuto);
+        Auto(g, 43f, -13f, true, blancoAuto);
+
+        // ---- Autos en la calle sur y en la calle oeste ----
+        Auto(g, -10f, -27f, true, plataAuto);
+        Auto(g, 50f, -31f, true, rojoAuto);
+        Auto(g, -43f, 25f, false, blancoAuto);
+        Auto(g, -47f, -10f, false, guindaAuto);
+
+        // ---- Cancha al este del edificio ----
+        Bloque("Cancha", 68f, -0.1f, 2f, 90f, 0.03f, 30f, cancha, g);
+        Bloque("Cancha_lineaO", 68f, 0.03f, 2f, 68.2f, 0.04f, 30f, linea, g);
+        Bloque("Cancha_lineaE", 89.8f, 0.03f, 2f, 90f, 0.04f, 30f, linea, g);
+        Bloque("Cancha_lineaS", 68f, 0.03f, 2f, 90f, 0.04f, 2.2f, linea, g);
+        Bloque("Cancha_lineaN", 68f, 0.03f, 29.8f, 90f, 0.04f, 30f, linea, g);
+        Bloque("Cancha_centro", 78.9f, 0.03f, 2f, 79.1f, 0.04f, 30f, linea, g);
+        Bloque("Arco_O", 67.8f, 0f, 14f, 68f, 2.4f, 18f, Metal, g);
+        Bloque("Arco_E", 90f, 0f, 14f, 90.2f, 2.4f, 18f, Metal, g);
+
+        // ---- Manzanas vecinas (cajas simples) para que se vea ciudad ----
+        Bloque("Vecino_S1", -45f, 0f, -44f, -12f, 9f, -36f, Beige, g);
+        Bloque("Vecino_S2", -8f, 0f, -44f, 30f, 7f, -36f, Rosado, g);
+        Bloque("Vecino_S3", 34f, 0f, -44f, 90f, 10f, -36f, Blanco, g);
+        Bloque("Vecino_N1", -45f, 0f, 47f, 5f, 8f, 54f, Blanco, g);
+        Bloque("Vecino_N2", 10f, 0f, 47f, 60f, 11f, 54f, Beige, g);
+        Bloque("Vecino_N3", 66f, 0f, 47f, 94f, 7f, 54f, Rosado, g);
+        Bloque("Vecino_O", -59f, 0f, -30f, -52f, 8f, 40f, PanelGris, g);
+
+        // ---- Árboles y postes de luz ----
+        float[,] arboles =
+        {
+            { -30f, -4f }, { -30f, 8f }, { -30f, 20f }, { -18f, -8f }, { -18f, 24f }, { -8f, -10f }, { -6f, 28f },
+            { 14f, -10f }, { 50f, -10f }, { 58f, -10f }, { 66f, -12f }, { 66f, 34f }, { 20f, 30f }, { 40f, 30f }, { 60f, 28f }
+        };
+        for (int i = 0; i < arboles.GetLength(0); i++)
+        {
+            Arbol(g, arboles[i, 0], arboles[i, 1], 3.5f + (i % 3) * 0.6f, tronco, hoja);
+        }
+        for (float x = -30f; x < 90f; x += 24f)
+        {
+            Bloque("Poste_S", x, 0f, -22.4f, x + 0.2f, 6f, -22.2f, Metal, g);
+            Bloque("Poste_N", x, 0f, 34.4f, x + 0.2f, 6f, 34.6f, Metal, g);
+        }
+
+        Debug.Log("Parte 5 lista: miniciudad con calles, garaje, cancha y árboles.");
+    }
+
+    // Un auto sencillo: carrocería, cabina de vidrio. "alX" es true si apunta a lo largo de X.
+    static void Auto(Transform g, float x, float z, bool alX, Material pintura)
+    {
+        float largo = 2.1f, ancho = 0.9f;
+        float lx = alX ? largo : ancho;
+        float lz = alX ? ancho : largo;
+        Bloque("Auto_cuerpo", x - lx, 0.25f, z - lz, x + lx, 1.0f, z + lz, pintura, g);
+        float cx = alX ? 1.0f : ancho - 0.1f;
+        float cz = alX ? ancho - 0.1f : 1.0f;
+        Bloque("Auto_cabina", x - cx, 1.0f, z - cz, x + cx, 1.55f, z + cz, Vidrio, g);
+    }
+
+    // Un árbol: tronco (cilindro) y copa (esfera sin colisión, para no atascar al jugador).
+    static void Arbol(Transform g, float x, float z, float alto, Material tronco, Material hoja)
+    {
+        GameObject t = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        t.name = "Arbol_tronco";
+        t.transform.SetParent(g);
+        t.transform.position = new Vector3(x, alto / 2f, z);
+        t.transform.localScale = new Vector3(0.5f, alto / 2f, 0.5f);
+        t.GetComponent<MeshRenderer>().sharedMaterial = tronco;
+
+        GameObject c = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        c.name = "Arbol_copa";
+        c.transform.SetParent(g);
+        c.transform.position = new Vector3(x, alto + 0.8f, z);
+        c.transform.localScale = new Vector3(3.4f, 3f, 3.4f);
+        c.GetComponent<MeshRenderer>().sharedMaterial = hoja;
+        Object.DestroyImmediate(c.GetComponent<Collider>());
     }
 
     // ================= PARTE 2: LOS PISOS =================

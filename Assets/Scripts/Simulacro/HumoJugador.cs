@@ -1,6 +1,8 @@
 using UnityEngine;
 
-// El humo hace daño al jugador: MÁS si está de pie y MENOS si se agacha (el humo sube, abajo hay mejor aire).
+// El humo hace daño al jugador solo cuando está DENTRO de una nube de humo (ZonaHumo):
+// MÁS si está de pie y MENOS si se agacha (el humo sube, abajo hay mejor aire).
+// Además se dibuja un velo gris sobre la pantalla que depende de cuánto humo respira.
 [RequireComponent(typeof(SaludJugador))]
 public class HumoJugador : MonoBehaviour
 {
@@ -10,6 +12,7 @@ public class HumoJugador : MonoBehaviour
     SaludJugador salud;
     ControladorPrimeraPersona control;
     float danoActual;
+    float velo;          // 0 a 1, suavizado
     bool agachado;
     GUIStyle estilo;
 
@@ -22,22 +25,33 @@ public class HumoJugador : MonoBehaviour
     void Update()
     {
         danoActual = 0f;
+        float humo = 0f;
         SistemaFuego sistema = SistemaFuego.Instancia;
-        if (sistema == null)
-        {
-            return;
-        }
         agachado = control != null && control.Agachado;
-        float humo = sistema.HumoEn(transform.position);
+        if (sistema != null)
+        {
+            humo = sistema.HumoEn(transform.position);
+        }
         danoActual = danoMaximoPorSegundo * humo * (agachado ? factorAgachado : 1f);
         if (danoActual > 0.01f)
         {
             salud.DanoHumo(danoActual);
         }
+        // El velo se acerca poco a poco al nivel de humo (y es más ligero agachado).
+        float objetivo = humo * (agachado ? 0.5f : 1f);
+        velo = Mathf.MoveTowards(velo, objetivo, Time.deltaTime * 0.6f);
     }
 
     void OnGUI()
     {
+        if (velo > 0.01f)
+        {
+            Color anterior = GUI.color;
+            GUI.color = new Color(0.22f, 0.22f, 0.24f, Mathf.Clamp01(velo) * 0.55f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = anterior;
+        }
+
         if (danoActual < 0.3f)
         {
             return;

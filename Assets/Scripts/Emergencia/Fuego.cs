@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
  
 // Un foco de fuego. Está apagado hasta que empieza la emergencia.
 // Encendido, quema al jugador que entra en su zona. El extintor lo puede apagar.
@@ -25,6 +26,7 @@ public class Fuego : MonoBehaviour
     float restante;
     Vector3 escalaLlamas;
     SaludJugador jugadorDentro;   // el jugador, mientras esté dentro de la zona del fuego
+    NavMeshObstacle obstaculo;    // recorta el NavMesh: la gente rodea el fuego en lugar de atravesarlo
 
     public bool Encendido => encendido;
     public bool Apagado { get; private set; }
@@ -51,6 +53,15 @@ public class Fuego : MonoBehaviour
         humo.Play();
         luz.enabled = true;
         sonido.Play();
+
+        // La gente no debe atravesar las llamas: el fuego recorta el NavMesh mientras arde.
+        obstaculo = GetComponent<NavMeshObstacle>();
+        if (obstaculo == null) { obstaculo = gameObject.AddComponent<NavMeshObstacle>(); }
+        obstaculo.shape = NavMeshObstacleShape.Box;
+        obstaculo.size = new Vector3(2.2f, 2f, 2.2f);
+        obstaculo.center = new Vector3(0f, 1f, 0f);
+        obstaculo.carving = true;
+        obstaculo.enabled = true;
     }
 
     // La llama el extintor mientras el chorro apunta al fuego. "cantidad" son unidades por segundo ya multiplicadas.
@@ -79,6 +90,7 @@ public class Fuego : MonoBehaviour
         humo.Stop();
         luz.enabled = false;
         sonido.Stop();
+        if (obstaculo != null) { obstaculo.enabled = false; }
         foreach (Collider c in GetComponents<Collider>())
         {
             c.enabled = false;

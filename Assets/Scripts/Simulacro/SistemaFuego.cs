@@ -4,7 +4,7 @@ using UnityEngine.AI;
 
 // Propagación del fuego y del humo (requerimiento 4b). Todo con CORRUTINAS y temporizadores:
 //  - cada cierto tiempo brota un fuego nuevo cerca de uno que sigue encendido (hasta un máximo);
-//  - el humo (la niebla) se espesa según cuántos fuegos haya encendidos, y se aclara cuando se apagan.
+//  - cada fuego genera su propia nube de humo (ZonaHumo) que crece por zonas y se disipa al apagarlo.
 public class SistemaFuego : MonoBehaviour
 {
     public static SistemaFuego Instancia { get; private set; }
@@ -16,17 +16,9 @@ public class SistemaFuego : MonoBehaviour
     [SerializeField] float distanciaMin = 2.5f;
     [SerializeField] float distanciaMax = 4.5f;
 
-    [Header("Humo")]
-    [SerializeField] Color colorHumo = new Color(0.32f, 0.32f, 0.34f);
-    [SerializeField] float densidadMaxima = 0.07f;
-    [SerializeField] float densidadPorFuego = 0.012f;
-    [SerializeField] float velocidadCambio = 0.004f;   // cuánto cambia la densidad por segundo
-
     bool activo;
-    float densidad;
 
-    // 0 = aire limpio, 1 = humo máximo.
-    public float IntensidadGlobal => densidadMaxima > 0f ? Mathf.Clamp01(densidad / densidadMaxima) : 0f;
+
 
     void OnEnable()
     {
@@ -50,11 +42,7 @@ public class SistemaFuego : MonoBehaviour
         {
             h.enabled = false;
         }
-        RenderSettings.fog = true;
-        RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = colorHumo;
-        densidad = 0f;
-        RenderSettings.fogDensity = 0f;
+        RenderSettings.fog = false;
 
         StartCoroutine(Propagar());
     }
@@ -119,30 +107,31 @@ public class SistemaFuego : MonoBehaviour
         {
             return;
         }
-        int encendidos = 0;
+
+        // Cada fuego encendido tiene su propia nube de humo (zona).
         foreach (Fuego f in Fuego.Todos)
         {
-            if (f.Encendido && !f.Apagado) { encendidos++; }
+            if (f.Encendido && !f.Apagado && f.GetComponent<ZonaHumo>() == null)
+            {
+                f.gameObject.AddComponent<ZonaHumo>();
+            }
         }
-        float objetivo = Mathf.Min(densidadMaxima, encendidos * densidadPorFuego);
-        densidad = Mathf.MoveTowards(densidad, objetivo, velocidadCambio * Time.deltaTime);
-        RenderSettings.fogDensity = densidad;
+        // Sin niebla global: el humo es local (así no se oscurece el cielo ni lo que está lejos del fuego).
+        if (RenderSettings.fog) { RenderSettings.fog = false; }
     }
 
-    // Cuánto humo hay en un punto: depende del humo global y de la cercanía a un fuego encendido del mismo piso.
+    // Cuánto humo hay en un punto: el mayor de las nubes de humo que lo cubren.
     public float HumoEn(Vector3 posicion)
     {
         float mejor = 0f;
         foreach (Fuego f in Fuego.Todos)
         {
-            if (!f.Encendido || f.Apagado || Mathf.Abs(f.transform.position.y - posicion.y) > 2.5f)
+            ZonaHumo z = f.GetComponent<ZonaHumo>();
+            if (z != null)
             {
-                continue;
+                mejor = Mathf.Max(mejor, z.DensidadEn(posicion));
             }
-            Vector3 d = f.transform.position - posicion;
-            d.y = 0f;
-            mejor = Mathf.Max(mejor, Mathf.Clamp01(1f - d.magnitude / 16f));
         }
-        return mejor * IntensidadGlobal;
+        return mejor;
     }
 }

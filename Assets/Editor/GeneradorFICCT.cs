@@ -682,7 +682,7 @@ public static partial class GeneradorFICCT
     // ============ PLANTA BAJA: SALA DE DOCENTES Y BANCAS ============
     // La sala de docentes es un cuarto NUEVO, al oeste de la escalera (X de 6 a 12, Z de 10 a 16), bajo la terraza.
     // Tiene paredes propias, una puerta hacia el patio (en X = 7), una ventana al norte y está amueblada.
-    const float ZDocentesSur = 7.6f;   // la pared de la puerta: el cuarto sobresale 2 m hacia el patio, lejos del inicio de la escalera
+    const float ZDocentesSur = 8.6f;   // la pared de la puerta: el cuarto sobresale 2 m hacia el patio, lejos del inicio de la escalera
 
     static void SalaDocentes(Transform g, float y0)
     {
@@ -692,7 +692,7 @@ public static partial class GeneradorFICCT
 
         // Paredes: oeste, este (junto a la escalera), norte con ventana y sur con puerta.
         ParedZ(g, "Docentes_paredO", 6f, ZDocentesSur, ProfundidadEdificio, yBase, yTope, Blanco);
-        ParedZConPuerta(g, "Docentes_paredE", 12f, ZDocentesSur, ProfundidadEdificio, ZDocentesSur + 0.4f, ZDocentesSur + 2.0f, y0, Blanco);
+        ParedZConPuerta(g, "Docentes_paredE", 12f, ZDocentesSur, ProfundidadEdificio, ZDocentesSur + 0.15f, ZDocentesSur + 1.15f, y0, Blanco);
         VentanaX(g, "Docentes_ventanaN", 5.9f, 12.1f, ProfundidadEdificio, y0);
         ParedX(g, "Docentes_paredS", 5.9f, 12.1f, ZDocentesSur, yBase, yTope, Blanco);
 
@@ -726,13 +726,13 @@ public static partial class GeneradorFICCT
         Bloque("Docentes_pizarra", 8.0f, s + 1.1f, 15.88f, 10.2f, s + 2.1f, 15.92f, Blanco, g);
 
         // Cartel sobre la puerta, hacia el patio.
-        Bloque("Docentes_placa", 12.1f, 2.45f, ZDocentesSur + 0.2f, 12.22f, 2.95f, ZDocentesSur + 2.2f, GrisOscuro, g);
+        Bloque("Docentes_placa", 12.1f, 2.45f, ZDocentesSur + 0.0f, 12.22f, 2.95f, ZDocentesSur + 1.3f, GrisOscuro, g);
         GameObject t = new GameObject("Docentes_cartel");
         t.transform.SetParent(g);
-        t.transform.position = new Vector3(12.24f, 2.7f, ZDocentesSur + 1.2f);
+        t.transform.position = new Vector3(12.24f, 2.7f, ZDocentesSur + 0.65f);
         t.transform.rotation = Quaternion.Euler(0f, -90f, 0f);   // la cara legible mira al este, hacia la escalera
         TMPro.TextMeshPro tm = t.AddComponent<TMPro.TextMeshPro>();
-        tm.rectTransform.sizeDelta = new Vector2(2.0f, 0.45f);
+        tm.rectTransform.sizeDelta = new Vector2(1.2f, 0.45f);
         tm.text = "SALA DE DOCENTES";
         tm.enableAutoSizing = true;
         tm.fontSizeMin = 0.5f;

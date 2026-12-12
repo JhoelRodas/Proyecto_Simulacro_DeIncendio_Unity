@@ -137,7 +137,7 @@ public class GestorSimulacro : MonoBehaviour
         {
             p.Evacuar();
         }
-        Avisar("¡ALARMA! Evacúen el edificio. Escucha los pedidos de ayuda y guía a quienes no pueden salir solos.");
+        Avisar("¡ALARMA! Evacúen el edificio. Guía a las personas que no pueden salir solas.");
     }
 
     public void PersonaSalvada(bool fueRescatada)

@@ -71,7 +71,6 @@ public class PersonaSimulacro : MonoBehaviour
     {
         agente = GetComponent<NavMeshAgent>();
         visuales = GetComponentsInChildren<Renderer>();
-        if (GetComponent<VocesPersona>() == null) { gameObject.AddComponent<VocesPersona>(); }
         animador = GetComponentInChildren<Animator>();   // existe solo si el prefab es un personaje animado
         if (animador != null)
         {

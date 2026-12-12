@@ -112,7 +112,6 @@ public static class PuenteEntradas
         int encendidos = 0, apagados = 0;
         foreach (Fuego f in Fuego.Todos) { if (f.Apagado) { apagados++; } else if (f.Encendido) { encendidos++; } }
         sb.AppendLine("Bloques del jugador colocados: " + UnityEngine.Object.FindObjectsByType<BloqueJugador>(FindObjectsSortMode.None).Length);
-        sb.AppendLine("Voces: sonando=" + UnityEngine.Object.FindObjectsByType<VocesPersona>(FindObjectsSortMode.None).Count(v => v.GetComponent<AudioSource>().isPlaying) + " de " + UnityEngine.Object.FindObjectsByType<VocesPersona>(FindObjectsSortMode.None).Length + " personas con voz");
         {
             var alt = UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(a => a.name.StartsWith("Altavoz_alarma")).ToArray();
             var lis = UnityEngine.Object.FindFirstObjectByType<AudioListener>();

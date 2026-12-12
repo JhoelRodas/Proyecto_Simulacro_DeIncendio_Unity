@@ -227,3 +227,6 @@ El PDF solo fija la tecla **E** (interactuar con las personas atrapadas); el res
 - **F**: soltar el extintor.
 - En modo construcción el extintor no dispara (el clic izquierdo es para colocar), así no se mezclan.
 - README actualizado con la tabla de controles.
+
+### Etapa 16 — Build de Windows (12 de diciembre)
+Menú **FICCT → 21 - Compilar build de Windows** (`CompilarBuild.cs`): genera `Builds/Simulacro_FICCT/Simulacro_FICCT.exe` (Windows 64 bits, 183 MB, escena `Escenario`). Probado: abre y responde sin Unity. La carpeta `Builds/` no se sube a Git (está en `.gitignore`); se entrega comprimida aparte.

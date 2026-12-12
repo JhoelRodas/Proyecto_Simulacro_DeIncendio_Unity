@@ -694,7 +694,7 @@ public static partial class GeneradorFICCT
         ParedZ(g, "Docentes_paredO", 6f, ZDocentesSur, ProfundidadEdificio, yBase, yTope, Blanco);
         ParedZ(g, "Docentes_paredE", 12f, ZDocentesSur, ProfundidadEdificio, yBase, yTope, Blanco);
         VentanaX(g, "Docentes_ventanaN", 5.9f, 12.1f, ProfundidadEdificio, y0);
-        ParedXConPuerta(g, "Docentes_paredS", 5.9f, 12.1f, ZDocentesSur, 10.6f, y0, Blanco);
+        ParedXConPuerta(g, "Docentes_paredS", 5.9f, 12.1f, ZDocentesSur, 11.1f, y0, Blanco);
 
         // Mesa de reuniones con sus sillas.
         Bloque("Docentes_mesa", 8.2f, s + 0.72f, 12.0f, 11.0f, s + 0.77f, 13.6f, Madera, g);
@@ -726,10 +726,10 @@ public static partial class GeneradorFICCT
         Bloque("Docentes_pizarra", 8.0f, s + 1.1f, 15.88f, 10.2f, s + 2.1f, 15.92f, Blanco, g);
 
         // Cartel sobre la puerta, hacia el patio.
-        Bloque("Docentes_placa", 9.5f, 2.45f, ZDocentesSur - 0.24f, 11.7f, 2.95f, ZDocentesSur - 0.12f, GrisOscuro, g);
+        Bloque("Docentes_placa", 10.0f, 2.45f, ZDocentesSur - 0.24f, 12.1f, 2.95f, ZDocentesSur - 0.12f, GrisOscuro, g);
         GameObject t = new GameObject("Docentes_cartel");
         t.transform.SetParent(g);
-        t.transform.position = new Vector3(10.6f, 2.7f, ZDocentesSur - 0.26f);
+        t.transform.position = new Vector3(11.05f, 2.7f, ZDocentesSur - 0.26f);
         t.transform.rotation = Quaternion.identity;   // la cara legible mira al patio (-Z)
         TMPro.TextMeshPro tm = t.AddComponent<TMPro.TextMeshPro>();
         tm.rectTransform.sizeDelta = new Vector2(2.0f, 0.45f);

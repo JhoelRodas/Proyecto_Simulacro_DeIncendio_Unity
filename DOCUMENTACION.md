@@ -20,9 +20,9 @@ Leyenda: ✅ hecho y probado · 🟡 escrito pero **sin probar en Unity** · ❌
 | 3 | ≥1 misión adicional | 🟡 | Revisar el aula vacía del piso 2 |
 | 3 | Pantalla de resultados (tiempo, salvadas, misiones, éxito/fracaso, reiniciar) | 🟡 | `GestorSimulacro` (OnGUI) |
 | 4a | Extintor con raycast y partículas | 🟡 | `Extintor`, `ExtintorRecogible`, menú FICCT → 10. Un extintor por piso junto al ascensor; E recoge, clic izq. dispara, G suelta |
-| 4b | Propagación de fuego y humo con corrutinas; más daño de pie que agachado | 🟡 | `SistemaFuego` (corrutina de brotes + humo), `HumoJugador`, agacharse con C o Ctrl. Menú FICCT → 11 |
-| 4c | Ruta bloqueada con NavMeshObstacle (carve) y recálculo | 🟡 | `RutaBloqueada`: barrera con carve en el pasillo sur a los 18 s de la alarma; `PersonaSimulacro` cambia de salida. Menú FICCT → 11 |
-| 4d | Señalización/iluminación de emergencia con Shader Graph (normal, emergencia, salida bloqueada) y corte de luces normales | 🟡 | `LucesEdificio` + `SenalSalida` (menú FICCT → 12): lámparas de techo, corte con parpadeo, luces rojas, carteles verdes y cartel rojo "BLOQUEADA". **Falta crear el Shader Graph `SG_Emergencia`** (mientras tanto usa URP con emisión) |
+| 4b | Propagación de fuego y humo con corrutinas; más daño de pie que agachado | ✅ | `SistemaFuego` (corrutina de brotes) + `ZonaHumo` (nube de humo por foco que crece y baja, sin niebla global) + `HumoJugador` (daño según la zona; agachado ×0,25; velo gris local). Menú FICCT → 11 |
+| 4c | Ruta bloqueada con NavMeshObstacle (carve) y recálculo | ✅ | `RutaBloqueada`: derrumbe con carve en la escalera central a los 18 s; `ConstructorBloques`: el jugador coloca bloques (B, clic derecho, X) que también recortan el NavMesh; `PersonaSimulacro` recalcula la ruta por el NavMesh cada ~0,8 s y cambia de salida. Menús FICCT → 11 y 15 |
+| 4d | Señalización/iluminación de emergencia con Shader Graph (normal, emergencia, salida bloqueada) y corte de luces normales | ✅ | `Assets/Shaders/SG_Emergencia.shadergraph` (generado por FICCT → 13) + `LucesEdificio` + `SenalSalida` (FICCT → 12). Probado con capturas: cartel verde, verde pulsante, rojo "BLOQUEADA"; lámparas se cortan y salen las rojas |
 | — | Repositorio Git con historial de commits | ✅ | 3 commits subidos a GitHub (la etapa 4 aún sin commit) |
 | — | README (controles, misiones, dónde está cada requerimiento) | ❌ | Se escribe al final con esta tabla |
 | — | Build para Windows | ❌ | Falta |
@@ -125,3 +125,31 @@ Herramientas de prueba: `FICCT → 8` (desfile de personajes numerados) y `FICCT
 - **Pies en el aire:** el modelo se baja 5 cm (`AjusteAltura = 0.05` en `GeneradorAnimaciones`; medido a ojo: de 0.12 a 0.07).
 - **Intentos que NO funcionaron (no repetir):** (1) Root Transform "Feet" + bloqueos de rotación/XZ empeoró la caminata; (2) hacer que las animaciones copien el avatar de Ch03 dejó los FBX sin clips y el personaje atascado en una pose. `ActivarBucles` restaura `CreateFromThisModel` si ve ese estado.
 - **Pendiente (estético, bajo impacto):** la caminata de Mixamo se ve "de marcha" y el fémur se deforma un poco. Posible solución: otra caminata de Mixamo (In Place) o bajar las animaciones con un personaje de proporciones parecidas.
+
+### Etapa 6 — Shader Graph, luces y control del editor (12 de diciembre)
+- **Luces (FICCT → 12):** 75 lámparas de techo (panel emisivo + luz de punto) sobre las salas y pasillos; al sonar la alarma parpadean y se cortan (`LucesEdificio`), baja la luz ambiente y se encienden 21 luces rojas. Carteles con TextMeshPro (el `TextMesh` clásico se dibuja siempre encima de todo y se veía cruzado).
+- **Shader Graph `SG_Emergencia` (FICCT → 13):** el archivo `.shadergraph` se generó por código (es JSON) y Unity lo importó sin errores. Recibe `_Estado` (0 normal, 1 emergencia, 2 bloqueada) y calcula `lerp(lerp(ColorNormal, ColorEmergencia, saturate(Estado)), ColorBloqueada, saturate(Estado−1))`, multiplicado por un pulso `sin(Tiempo×Velocidad)×Amplitud+Base` que solo actúa desde la emergencia, y por `Intensidad`. Son 22 nodos y 9 propiedades.
+- **Puente de comandos (`PuenteComandos.cs` + `herramientas/ficct.sh`):** permite ejecutar menús, guardar, dar Play y sacar capturas desde la línea de comandos para probar sin hacer clic. Solo se usa en desarrollo.
+
+### Etapa 7 — Segunda escalera, derrumbe y bloques del jugador (12 de diciembre)
+**Problema detectado:** solo había una escalera, así que desde los pisos 2 a 4 todos bajaban por el mismo lugar y la "ruta bloqueada" (cubos en el suelo de la planta baja) no tenía sentido.
+
+- **Escalera de emergencia exterior (este):** `GeneradorFICCT.EscaleraEste`, dos tramos con descanso por piso, pegada a la pared del fondo (X = 62). En los pisos 2 a 4 hay una puerta al final del pasillo que da a una plataforma. Con esto cada piso tiene **dos rutas reales**. Se regenera con FICCT → 2 y se vuelve a hornear con FICCT → 14.
+- **Decisión de ruta inteligente (`PersonaSimulacro`):** cada persona calcula con `NavMesh.CalculatePath` la **longitud real** del camino a cada salida (con un pequeño sesgo personal) y elige la más corta. Cada ~0,8 s vuelve a pensar: si su ruta quedó bloqueada, cambia a la otra; si ninguna es alcanzable, espera con una bolita naranja. El HUD cuenta "Personas que cambiaron de ruta".
+- **Derrumbe (`RutaBloqueada`):** a los 18 s de la alarma cae un derrumbe sobre el descanso de la escalera central (NavMeshObstacle con *carve*). Los carteles "SALIDA" de esa escalera pasan al estado rojo "BLOQUEADA" del Shader Graph, y en cada piso hay un cartel verde "SALIDA EMERGENCIA" junto a la puerta de la escalera este.
+- **Bloques del jugador (`ConstructorBloques`):** tecla **B** activa el modo construcción (aparece el recuadro de vista previa, verde si se puede y rojo si no); **clic derecho** coloca un cubo de 1 m alineado a una cuadrícula y que se puede apilar; **X** quita el que miras. Cada bloque tiene `NavMeshObstacle` con *carve*, así que las personas recalculan al instante. Máximo 60. Menú FICCT → 15.
+- **Pruebas con el puente:** con el derrumbe, 5 personas cambiaron de ruta y las 20 normales se salvaron; con 4 bloques sobre el descanso de la escalera este, otra persona cambió de ruta y, al cerrarse también la central, las de arriba quedaron esperando (naranja).
+
+### Etapa 8 — Humo por zonas e iluminación de la emergencia (12 de diciembre)
+**Problema detectado:** el humo era niebla global de Unity (`RenderSettings.fog`), así que se espesaba en todo el escenario y oscurecía hasta el cielo. Además la emergencia quedaba muy oscura y teñida de rojo (luz ambiente 0,3, sol bajado a 0,4 y luces rojas de alarma muy intensas y de largo alcance).
+
+- **`ZonaHumo` (nuevo):** cada fuego tiene su propia nube de humo. Empieza como una capa fina junto al techo, y durante unos 45 s crece (radio hasta 6,5 m) y baja hacia el suelo. Solo afecta al mismo piso, las paredes la frenan casi por completo, y al apagar el fuego se disipa.
+- **`SistemaFuego`:** se quitó la niebla global (se fuerza `RenderSettings.fog = false`) y `HumoEn(posición)` toma la nube más densa que cubre ese punto.
+- **`HumoJugador`:** el daño y un velo gris sobre la pantalla dependen solo de estar dentro de una nube. Agachado recibe un cuarto del daño y un velo más ligero.
+- **Iluminación:** luz ambiente de emergencia 0,7; el sol baja solo un 20 % (afuera sigue siendo de día); las luces rojas de alarma tienen alcance máximo de 10 m e intensidad máxima de 1,8.
+- Prueba con el puente a los ~40 s: humo localizado en la biblioteca y en el pasillo del piso 2, el resto del edificio y el cielo sin cambios.
+
+### Etapa 9 — Sala de docentes y bancas de la planta baja (12 de diciembre)
+- **Sala de docentes (cuarto nuevo):** está al oeste de la escalera central, bajo la terraza (X de 6 a 12, Z de 10 a 16). Tiene paredes propias, una puerta hacia el patio (X = 7), una ventana al norte y un cartel "SALA DE DOCENTES" (TextMeshPro) sobre la puerta. Dentro hay una mesa de reuniones con 5 sillas, dos escritorios con silla, casilleros, estante y una pizarra blanca. Se genera en `GeneradorFICCT.SalaDocentes` (FICCT → 2a), con el marcador `P1_Docentes`. El cuarto del este (X 20–26) se queda como estaba.
+- **Bancas:** el prefab `Banca_Tablones` se coloca ahora a lo largo de Z (de cara al patio, como en la terraza) y un 30 % más grande (`EscalaBancas`). Planta baja: 3 en el patio cubierto y 2 en la plaza sur. Piso 2 (terraza): 5 (3 junto al borde y 2 más atrás). Se generan en `BancasPlantaBaja` y `Portico`.
+- Tras regenerar la planta baja se vuelve a hornear el NavMesh (FICCT → 14) y se regeneran las luces (FICCT → 12).

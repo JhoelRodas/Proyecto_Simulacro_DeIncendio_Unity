@@ -125,3 +125,31 @@ public static partial class GeneradorFICCT
         }
     }
 }
+
+public static partial class GeneradorFICCT
+{
+    // Pared a lo largo de Z (en X = x) con una puerta entre z0 y z1, que se abre hacia +X (hacia adentro del cuarto).
+    static void ParedZConPuerta(Transform g, string nombre, float x, float za, float zb, float p0, float p1, float y0, Material mat)
+    {
+        float yBase = y0 - Grosor;
+        float yTope = y0 + AlturaPared;
+        ParedZ(g, nombre + "_a", x, za, p0, yBase, yTope, mat);
+        ParedZ(g, nombre + "_b", x, p1, zb, yBase, yTope, mat);
+        ParedZ(g, nombre + "_dintel", x, p0, p1, y0 + AltoPuerta, yTope, mat);
+
+        GameObject bisagra = new GameObject(nombre + "_puerta");
+        bisagra.transform.SetParent(g);
+        bisagra.transform.position = new Vector3(x, y0, p0);
+
+        GameObject hoja = Bloque(nombre + "_hoja", x - 0.03f, y0, p0 + 0.02f, x + 0.03f, y0 + AltoPuerta - 0.02f, p1 - 0.02f, Puerta, g);
+        hoja.transform.SetParent(bisagra.transform, true);
+        GameObject manija = Caja(nombre + "_manija", new Vector3(x, y0 + 1.0f, p1 - 0.15f), new Vector3(0.1f, 0.04f, 0.12f), Metal, bisagra.transform);
+        hoja.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+        manija.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+
+        PuertaFuncional pf = bisagra.AddComponent<PuertaFuncional>();
+        pf.ejeHoja = Vector3.forward;
+        pf.anguloAbierta = 90f;   // +90° lleva la hoja de +Z a +X: se abre hacia adentro del cuarto
+        pf.ancho = p1 - p0;
+    }
+}

@@ -11,6 +11,8 @@ public class PuertaFuncional : MonoBehaviour
     public float anguloAbierta = 90f;    // cuánto gira (con signo: define hacia qué lado se abre)
     public float velocidad = 200f;       // grados por segundo
     public float ancho = 1.6f;           // lo que mide la hoja
+    public Vector3 ejeHoja = Vector3.right;   // hacia dónde se extiende la hoja desde la bisagra (en local)
+    Vector3 centroCerrado;
 
     bool abiertaPorJugador;
     bool personaCerca;
@@ -20,7 +22,9 @@ public class PuertaFuncional : MonoBehaviour
     public bool Abierta { get { return abiertaPorJugador || personaCerca; } }
 
     // El punto medio de la hoja cerrada, para medir distancias.
-    public Vector3 Centro { get { return transform.TransformPoint(new Vector3(ancho / 2f, 1f, 0f)); } }
+    public Vector3 Centro { get { return centroCerrado; } }
+
+    void Awake() { centroCerrado = transform.TransformPoint(ejeHoja * (ancho / 2f) + Vector3.up); }
 
     void OnEnable() { Todas.Add(this); }
     void OnDisable() { Todas.Remove(this); }

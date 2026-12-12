@@ -23,7 +23,10 @@ public class SaludJugador : MonoBehaviour
     float vida;
     float tiempoEnLlamas;   // segundos que le quedan ardiendo
     bool derrotado;
- 
+
+    // Para que otros scripts sepan si el jugador ya perdió.
+    public bool Derrotado => derrotado;
+
     void Start()
     {
         vida = vidaMaxima;
@@ -32,6 +35,14 @@ public class SaludJugador : MonoBehaviour
         mensajeFinal.SetActive(false);
     }
  
+    float danoHumo;   // daño por segundo que le llega del humo en este cuadro
+
+    // La llama HumoJugador en cada cuadro con el daño por segundo del humo.
+    public void DanoHumo(float porSegundo)
+    {
+        danoHumo = porSegundo;
+    }
+
     // La llama el fuego en cada cuadro mientras el jugador lo toca.
     public void Prender()
     {
@@ -50,6 +61,19 @@ public class SaludJugador : MonoBehaviour
             return;
         }
  
+        // Daño por humo (lo informa HumoJugador en cada cuadro).
+        if (danoHumo > 0f)
+        {
+            vida -= danoHumo * Time.deltaTime;
+            danoHumo = 0f;
+            barraVida.value = vida;
+            if (vida <= 0f)
+            {
+                Perder();
+                return;
+            }
+        }
+
         bool ardiendo = tiempoEnLlamas > 0f;
         if (ardiendo)
         {

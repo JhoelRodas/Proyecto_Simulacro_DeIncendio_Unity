@@ -1,0 +1,425 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+// Qué clase de persona es.
+public enum TipoPersona
+{
+    Normal,         // evacúa sola cuando suena la alarma
+    Desorientada,   // se queda quieta (confundida) hasta que el jugador la guía
+    Atrapada        // se queda quieta (atrapada en una sala) hasta que el jugador la guía
+}
+
+public enum EstadoPersona
+{
+    Rutina,      // antes de la alarma: camina por el piso y entra y sale de las salas
+    Evacuando,   // va a una salida y luego al punto de encuentro
+    Esperando,   // desorientada o atrapada: necesita ayuda (tecla E)
+    Siguiendo,   // el jugador la guía: lo sigue hasta la salida
+    Salvada      // llegó al punto de encuentro
+}
+
+// El comportamiento de cada persona del simulacro. Se mueve con un NavMeshAgent.
+[RequireComponent(typeof(NavMeshAgent))]
+public class PersonaSimulacro : MonoBehaviour
+{
+    public int piso = 1;                       // 1 a 4
+    public TipoPersona tipo = TipoPersona.Normal;
+    public RuntimeAnimatorController controlador;   // lo asigna el menú FICCT → 6
+
+    public EstadoPersona Estado { get; private set; } = EstadoPersona.Rutina;
+    public bool NecesitaAyuda => Estado == EstadoPersona.Esperando;
+
+    // Todas las personas activas en la escena (se llena solas en OnEnable).
+    public static readonly List<PersonaSimulacro> Todas = new List<PersonaSimulacro>();
+
+    NavMeshAgent agente;
+    Animator animador;
+    Renderer[] visuales;
+    Transform jugador;
+    readonly List<Vector3> destinos = new List<Vector3>();
+
+    Transform salidaElegida;
+    Transform puntoEncuentro;
+    Transform salidaPrincipal;
+    Transform salidaEmergencia;
+    bool pasoPorSalida;
+    bool fueRescatada;
+    float espera;          // segundos que se queda quieta en la rutina
+    float retardo;         // lo que tarda en reaccionar a la alarma
+    float proximaRuta;     // para no recalcular la ruta en cada cuadro
+
+    void Awake()
+    {
+        agente = GetComponent<NavMeshAgent>();
+        visuales = GetComponentsInChildren<Renderer>();
+        animador = GetComponentInChildren<Animator>();   // existe solo si el prefab es un personaje animado
+        if (animador != null)
+        {
+            // El enlace del controlador guardado dentro del prefab se pierde en el juego: se asigna aquí.
+            if (animador.runtimeAnimatorController == null && controlador != null)
+            {
+                animador.runtimeAnimatorController = controlador;
+            }
+            animador.applyRootMotion = false;   // lo mueve el NavMeshAgent, no la animación
+        }
+    }
+
+    void OnEnable()
+    {
+        Todas.Add(this);
+    }
+
+    void OnDisable()
+    {
+        Todas.Remove(this);
+    }
+
+    void Start()
+    {
+        // Pega al agente al NavMesh por si el marcador quedó un poco desfasado.
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 4f, NavMesh.AllAreas))
+        {
+            agente.Warp(hit.position);
+        }
+        else
+        {
+            Debug.LogWarning(name + " no encontró NavMesh cerca. ¿Horneaste el NavMesh?");
+        }
+
+        if (animador != null)
+        {
+            if (!animador.isInitialized)
+            {
+                animador.Rebind();   // intenta arrancarlo otra vez
+            }
+            if (animador.runtimeAnimatorController == null || !animador.isInitialized)
+            {
+                Debug.LogWarning(name + ": el Animator no arrancó. Controlador: "
+                    + (animador.runtimeAnimatorController != null ? animador.runtimeAnimatorController.name : "NINGUNO")
+                    + ", avatar: " + (animador.avatar != null ? animador.avatar.name + " válido=" + animador.avatar.isValid : "NINGUNO")
+                    + ", objeto activo: " + animador.gameObject.activeInHierarchy + ", animador activo: " + animador.enabled);
+            }
+        }
+
+        BuscarDestinos();
+        // Un tinte suave para que los modelos repetidos no se vean iguales.
+        if (animador == null)
+        {
+            Colorear(Color.Lerp(Color.white, Random.ColorHSV(0f, 1f, 0.4f, 0.8f, 0.7f, 1f), 0.4f));
+        }
+        agente.speed = Random.Range(1.1f, 1.7f);   // caminan tranquilas antes de la alarma
+        espera = Random.Range(0f, 4f);
+
+        ControladorPrimeraPersona controlador = FindFirstObjectByType<ControladorPrimeraPersona>();
+        jugador = controlador != null ? controlador.transform : null;
+
+        puntoEncuentro = Buscar("PuntoEncuentro");
+        salidaPrincipal = Buscar("SalidaPrincipal");
+        salidaEmergencia = Buscar("SalidaEmergencia");
+    }
+
+    // Los destinos de la rutina son los marcadores del piso (salas y pasillo).
+    void BuscarDestinos()
+    {
+        GameObject raiz = GameObject.Find("FICCT");
+        Transform grupo = raiz != null ? raiz.transform.Find("Piso_" + piso) : null;
+        if (grupo == null)
+        {
+            return;
+        }
+
+        string prefijo = "P" + piso + "_";
+        foreach (Transform m in grupo)
+        {
+            bool esMarcador = m.childCount == 0 && m.GetComponent<MeshRenderer>() == null;
+            if (!esMarcador || !m.name.StartsWith(prefijo))
+            {
+                continue;
+            }
+            if (m.name.Contains("Escalera") || m.name.Contains("Limpieza"))
+            {
+                continue;
+            }
+            if (CercaDeUnaMision(m.position))
+            {
+                continue;   // el aula de la misión debe seguir vacía
+            }
+            destinos.Add(m.position);
+        }
+    }
+
+    static bool CercaDeUnaMision(Vector3 posicion)
+    {
+        foreach (PuntoMision p in PuntoMision.Todos)
+        {
+            if (Vector3.Distance(p.transform.position, posicion) < 5f)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static Transform Buscar(string nombre)
+    {
+        GameObject o = GameObject.Find(nombre);
+        return o != null ? o.transform : null;
+    }
+
+    // ---------- La alarma ----------
+    // La llama el GestorSimulacro cuando empieza la emergencia.
+    public void Evacuar()
+    {
+        if (Estado == EstadoPersona.Salvada)
+        {
+            return;
+        }
+
+        agente.ResetPath();
+
+        if (tipo != TipoPersona.Normal)
+        {
+            // Se queda quieta y se pinta: amarilla = desorientada, roja = atrapada.
+            Estado = EstadoPersona.Esperando;
+            Colorear(tipo == TipoPersona.Desorientada ? new Color(1f, 0.9f, 0.1f) : new Color(0.95f, 0.15f, 0.1f));
+            return;
+        }
+
+        Estado = EstadoPersona.Evacuando;
+        agente.speed = Random.Range(2.8f, 5.2f);               // cada una corre a su ritmo
+        retardo = Random.Range(0f, 3f);                        // unas reaccionan antes que otras
+        salidaElegida = Random.value < 0.65f ? salidaPrincipal : salidaEmergencia;   // y no todas van por la misma salida
+        if (salidaElegida == null)
+        {
+            salidaElegida = salidaPrincipal != null ? salidaPrincipal : salidaEmergencia;
+        }
+        pasoPorSalida = false;
+    }
+
+    // Cuando el jugador pulsa E cerca de ella.
+    public void Rescatar(Transform quien)
+    {
+        if (!NecesitaAyuda)
+        {
+            return;
+        }
+        jugador = quien;
+        fueRescatada = true;
+        Estado = EstadoPersona.Siguiendo;
+        agente.isStopped = false;
+        agente.speed = 3.4f;
+        Colorear(new Color(0.2f, 0.85f, 0.3f));
+    }
+
+    // ---------- Cada cuadro ----------
+    void Update()
+    {
+        Animar();
+
+        if (!agente.isOnNavMesh)
+        {
+            return;
+        }
+
+        switch (Estado)
+        {
+            case EstadoPersona.Rutina:
+                HacerRutina();
+                break;
+            case EstadoPersona.Evacuando:
+                HacerEvacuacion();
+                break;
+            case EstadoPersona.Siguiendo:
+                SeguirAlJugador();
+                break;
+        }
+    }
+
+    // Le dice al Animator qué hacer: la velocidad real del agente mezcla quieta/caminar/correr.
+    void Animar()
+    {
+        // Si el Animator no tiene controlador o no arrancó, no se le habla: evita un error por cuadro.
+        if (animador == null || animador.runtimeAnimatorController == null || !animador.isInitialized)
+        {
+            return;
+        }
+        animador.SetFloat("Velocidad", agente.velocity.magnitude, 0.15f, Time.deltaTime);
+        animador.SetBool("Asustada", Estado == EstadoPersona.Esperando);
+        bool herida = Estado == EstadoPersona.Siguiendo || (fueRescatada && Estado == EstadoPersona.Evacuando);
+        animador.SetBool("Herida", herida);
+    }
+
+    void HacerRutina()
+    {
+        if (agente.pathPending)
+        {
+            return;
+        }
+
+        bool llego = !agente.hasPath || agente.remainingDistance <= agente.stoppingDistance + 0.2f;
+        if (!llego)
+        {
+            return;
+        }
+
+        // Se queda un rato y después va a otra sala o a otro tramo del pasillo.
+        espera -= Time.deltaTime;
+        if (espera <= 0f && destinos.Count > 0)
+        {
+            espera = Random.Range(2f, 6f);
+            Ir(destinos[Random.Range(0, destinos.Count)]);
+        }
+    }
+
+    void HacerEvacuacion()
+    {
+        if (retardo > 0f)
+        {
+            retardo -= Time.deltaTime;
+            if (retardo <= 0f && salidaElegida != null)
+            {
+                Ir(salidaElegida.position);
+            }
+            return;
+        }
+
+        // Si la salida que iba a usar quedó bloqueada (RutaBloqueada) y aún está lejos, cambia a la otra.
+        if (!pasoPorSalida && RutaBloqueada.Activa && salidaElegida != null && salidaElegida == RutaBloqueada.SalidaAfectada
+            && DistanciaPlana(salidaElegida.position) > 6f)
+        {
+            Transform otra = salidaElegida == salidaPrincipal ? salidaEmergencia : salidaPrincipal;
+            if (otra != null)
+            {
+                salidaElegida = otra;
+                Ir(salidaElegida.position);
+            }
+        }
+
+        if (agente.pathPending)
+        {
+            return;
+        }
+
+        Transform meta = pasoPorSalida ? puntoEncuentro : salidaElegida;
+        if (meta == null)
+        {
+            return;
+        }
+
+        bool cerca = DistanciaPlana(meta.position) < 2.5f;
+        bool llego = agente.hasPath && agente.remainingDistance <= agente.stoppingDistance + 0.3f;
+        if (cerca || llego)
+        {
+            if (!pasoPorSalida)
+            {
+                pasoPorSalida = true;
+                if (puntoEncuentro != null)
+                {
+                    Ir(puntoEncuentro.position);
+                }
+            }
+            else
+            {
+                Salvar();
+            }
+        }
+        else if (!agente.hasPath)
+        {
+            Ir(meta.position);   // reintenta si perdió la ruta (por ejemplo, por una ruta bloqueada)
+        }
+    }
+
+    void SeguirAlJugador()
+    {
+        if (jugador == null)
+        {
+            return;
+        }
+
+        if (Time.time >= proximaRuta)
+        {
+            proximaRuta = Time.time + 0.3f;
+            if (DistanciaPlana(jugador.position) > 2.2f)
+            {
+                Ir(jugador.position);
+            }
+            else
+            {
+                agente.ResetPath();   // ya está cerca: espera
+            }
+        }
+
+        // Si llegaron a una salida, sigue sola hasta el punto de encuentro.
+        if (CercaDe(salidaPrincipal, 3f) || CercaDe(salidaEmergencia, 3f))
+        {
+            Estado = EstadoPersona.Evacuando;
+            pasoPorSalida = true;
+            retardo = 0f;
+            agente.speed = 3.4f;
+            if (puntoEncuentro != null)
+            {
+                Ir(puntoEncuentro.position);
+            }
+        }
+    }
+
+    void Salvar()
+    {
+        Estado = EstadoPersona.Salvada;
+        agente.ResetPath();
+        Colorear(new Color(0.55f, 0.95f, 0.6f));
+        if (GestorSimulacro.Instancia != null)
+        {
+            GestorSimulacro.Instancia.PersonaSalvada(fueRescatada);
+        }
+    }
+
+    // ---------- Utilidades ----------
+    void Ir(Vector3 destino)
+    {
+        if (NavMesh.SamplePosition(destino, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+        {
+            agente.SetDestination(hit.position);
+        }
+    }
+
+    float DistanciaPlana(Vector3 otro)
+    {
+        Vector3 d = otro - transform.position;
+        d.y = 0f;
+        return d.magnitude;
+    }
+
+    bool CercaDe(Transform t, float radio)
+    {
+        return t != null && DistanciaPlana(t.position) < radio;
+    }
+
+    // Muestra el estado de la persona. Con un modelo 3D se pone una bolita de color sobre la cabeza
+    // (para no teñir la ropa y conservar el estilo de cada personaje); con la cápsula básica se tiñe el cuerpo.
+    GameObject indicador;
+
+    void Colorear(Color color)
+    {
+        if (animador != null)
+        {
+            if (indicador == null)
+            {
+                indicador = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                indicador.name = "Indicador_estado";
+                Destroy(indicador.GetComponent<Collider>());
+                indicador.transform.SetParent(transform);
+                indicador.transform.localPosition = new Vector3(0f, 2.15f, 0f);
+                indicador.transform.localScale = Vector3.one * 0.28f;
+            }
+            indicador.GetComponent<Renderer>().material.color = color;
+            return;
+        }
+
+        foreach (Renderer r in visuales)
+        {
+            r.material.color = color;
+        }
+    }
+}

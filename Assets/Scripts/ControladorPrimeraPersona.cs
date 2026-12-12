@@ -20,13 +20,55 @@ public class ControladorPrimeraPersona : MonoBehaviour
     [SerializeField] float sensibilidad = 0.12f;
     [SerializeField] float limiteVertical = 85f;
 
+    [Header("Agacharse (tecla C o Ctrl)")]
+    [SerializeField] float alturaAgachado = 1.0f;
+    [SerializeField] float factorVelocidadAgachado = 0.5f;
+
     CharacterController controlador;
     float velocidadVertical;
     float giroVertical;
 
+    // Valores de pie, para volver a ellos al levantarse.
+    float alturaDePie;
+    Vector3 centroDePie;
+    float camaraDePie;
+
+    public bool Agachado { get; private set; }
+
     void Awake()
     {
         controlador = GetComponent<CharacterController>();
+        alturaDePie = controlador.height;
+        centroDePie = controlador.center;
+        camaraDePie = camara.localPosition.y;
+    }
+
+    // Agacharse: se encoge el CharacterController y baja la cámara. Solo se levanta si hay espacio arriba.
+    void Agacharse()
+    {
+        Keyboard teclado = Keyboard.current;
+        bool quiere = teclado != null && (teclado.cKey.isPressed || teclado.leftCtrlKey.isPressed);
+
+        if (quiere)
+        {
+            Agachado = true;
+        }
+        else if (Agachado)
+        {
+            float hueco = alturaDePie - alturaAgachado + 0.1f;
+            bool hayTecho = Physics.Raycast(transform.position + Vector3.up * alturaAgachado, Vector3.up, hueco, ~0, QueryTriggerInteraction.Ignore);
+            Agachado = hayTecho;
+        }
+
+        float alturaObjetivo = Agachado ? alturaAgachado : alturaDePie;
+        float nueva = Mathf.Lerp(controlador.height, alturaObjetivo, 10f * Time.deltaTime);
+        float diferencia = alturaDePie - nueva;
+        controlador.height = nueva;
+        controlador.center = new Vector3(centroDePie.x, centroDePie.y - diferencia / 2f, centroDePie.z);
+
+        Vector3 pos = camara.localPosition;
+        pos.y = camaraDePie - diferencia;
+        camara.localPosition = pos;
     }
 
     void OnEnable()
@@ -47,6 +89,7 @@ public class ControladorPrimeraPersona : MonoBehaviour
     void Update()
     {
         Mirar();
+        Agacharse();
         Mover();
     }
 
@@ -64,6 +107,10 @@ public class ControladorPrimeraPersona : MonoBehaviour
     {
         Vector2 entrada = accionMover.action.ReadValue<Vector2>();
         float velocidad = accionCorrer.action.IsPressed() ? velocidadCorrer : velocidadCaminar;
+        if (Agachado)
+        {
+            velocidad = velocidadCaminar * factorVelocidadAgachado;   // agachado no se corre
+        }
 
         // Convierte la tecla pulsada en una dirección según hacia dónde mira el jugador.
         Vector3 direccion = transform.right * entrada.x + transform.forward * entrada.y;

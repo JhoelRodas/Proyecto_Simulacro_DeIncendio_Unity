@@ -160,6 +160,12 @@ public static class PuenteComandos
                 Time.timeScale = float.Parse(argumento.Trim(), System.Globalization.CultureInfo.InvariantCulture);
                 return "OK velocidad del juego x" + Time.timeScale;
 
+            case "grabar":
+                return GrabadorVideo.Iniciar(argumento.Trim().Length > 0 ? argumento.Trim() : "simulacro");
+
+            case "detener":
+                return GrabadorVideo.Detener();
+
             case "juego":
                 return PuenteEntradas.Juego();
 

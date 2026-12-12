@@ -230,3 +230,9 @@ El PDF solo fija la tecla **E** (interactuar con las personas atrapadas); el res
 
 ### Etapa 16 — Build de Windows (12 de diciembre)
 Menú **FICCT → 21 - Compilar build de Windows** (`CompilarBuild.cs`): genera `Builds/Simulacro_FICCT/Simulacro_FICCT.exe` (Windows 64 bits, 183 MB, escena `Escenario`). Probado: abre y responde sin Unity. La carpeta `Builds/` no se sube a Git (está en `.gitignore`); se entrega comprimida aparte.
+
+### Etapa 17 — Video de la partida (12 de diciembre)
+- Paquete **Unity Recorder** 5.1.2 (`Packages/manifest.json`) y `GrabadorVideo.cs`: graba la vista del juego en MP4 1920×1080, 30 fps, con audio. Órdenes nuevas del puente: `grabar <nombre>` y `detener`.
+- `herramientas/demo_video.sh`: guion que conduce una partida completa con el puente (patio, recorrido por los 4 pisos, extintor, alarma, apagar fuego, rescatar a las 5 personas con E, misión del aula, bloques, evacuación y resultados) y verifica cada paso.
+- Resultado: ~2:48 de video, 25/25 salvadas, 5 rescatadas, misión extra cumplida, éxito. Se guarda en `Grabaciones/simulacro_FICCT.mp4` (carpeta ignorada por Git por su tamaño).
+- Menús nuevos: FICCT → 21 (build), 22 (resolver paquetes).

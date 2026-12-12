@@ -139,3 +139,6 @@ crashlytics-build.properties
 
 # Basura de nvm
 /~/
+
+# Videos grabados
+/Grabaciones/

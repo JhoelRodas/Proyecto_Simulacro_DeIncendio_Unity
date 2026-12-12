@@ -179,7 +179,7 @@ Se probó el juego de punta a punta con el puente de comandos, que ahora simula 
 4. **Textos encimados en la pantalla de resultados** ("¡HUMO!", "TE QUEMASTE", ayuda de construcción): se ocultan al terminar.
 
 ### Etapa 11 — Puertas funcionales y equipamiento de salas (12 de diciembre)
-1. **Sala de docentes:** el cuarto sobresale 2 m hacia el patio (su pared sur pasó de Z = 10 a Z = 8), así la puerta (X = 7,5) queda lejos del inicio de la escalera y se puede entrar de frente.
+1. **Sala de docentes:** el cuarto sobresale 2 m hacia el patio (su pared sur pasó de Z = 10 a Z = 8), así la puerta (X = 10,6) queda en el extremo este de la pared, junto a la escalera, y se entra de frente.
 2. **Puertas funcionales** (`PuertaFuncional.cs`, generadas dentro de `ParedXConPuerta` en `GeneradorMobiliario.cs`): cada puerta tiene hoja y bisagra y se abre hacia el lado contrario del pasillo.
    - El jugador la abre o cierra con **E** (mensaje "Presiona E para abrir/cerrar la puerta"); sólo aparece cuando no hay otra acción con E (rescate, extintor, misión).
    - Las personas la abren solas al acercarse (a menos de 2,2 m) y se cierra cuando se alejan.

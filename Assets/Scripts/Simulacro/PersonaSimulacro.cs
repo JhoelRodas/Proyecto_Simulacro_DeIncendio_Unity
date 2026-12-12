@@ -41,6 +41,23 @@ public class PersonaSimulacro : MonoBehaviour
 
     Transform salidaElegida;
     Transform puntoEncuentro;
+    Vector3 destinoPatio;
+    bool tieneDestinoPatio;
+
+    // Cada persona termina en un lugar distinto del patio (no todas en el mismo punto).
+    Vector3 DestinoPatio
+    {
+        get
+        {
+            if (!tieneDestinoPatio && puntoEncuentro != null)
+            {
+                Vector2 giro = Random.insideUnitCircle * 5f;
+                destinoPatio = puntoEncuentro.position + new Vector3(giro.x, 0f, giro.y);
+                tieneDestinoPatio = true;
+            }
+            return destinoPatio;
+        }
+    }
     Transform salidaPrincipal;
     Transform salidaEmergencia;
     bool pasoPorSalida;
@@ -187,14 +204,18 @@ public class PersonaSimulacro : MonoBehaviour
         }
 
         Estado = EstadoPersona.Evacuando;
-        agente.speed = Random.Range(2.8f, 5.2f);               // cada una corre a su ritmo
-        retardo = Random.Range(0f, 3f);                        // unas reaccionan antes que otras
-        salidaElegida = Random.value < 0.65f ? salidaPrincipal : salidaEmergencia;   // y no todas van por la misma salida
+        agente.speed = Random.value < 0.2f ? Random.Range(4.2f, 5.0f) : Random.Range(1.9f, 3.4f);   // algunas corren, la mayoría camina rápido
+        retardo = Random.Range(0f, 9f);                        // unas reaccionan antes que otras
+        preferencia = Random.Range(0.85f, 1.2f);               // y no todas favorecen la misma salida
+        salidaElegida = null;
+        salidaElegida = ElegirSalida();                        // la de camino más corto por el NavMesh
         if (salidaElegida == null)
         {
             salidaElegida = salidaPrincipal != null ? salidaPrincipal : salidaEmergencia;
         }
         pasoPorSalida = false;
+        sinSalida = false;
+        proximaRevision = Time.time + Random.value;
     }
 
     // Cuando el jugador pulsa E cerca de ella.
@@ -272,27 +293,100 @@ public class PersonaSimulacro : MonoBehaviour
         }
     }
 
+    // ---------- Decidir por dónde salir ----------
+    // Todas las veces que una persona cambió de ruta porque algo se bloqueó (lo muestra el HUD).
+    public static int CambiosDeRuta { get; private set; }
+    public static void ReiniciarContadores() { CambiosDeRuta = 0; }
+
+    float preferencia = 1f;      // cada persona favorece un poco una u otra salida (no todas piensan igual)
+    float proximaRevision;
+    bool sinSalida;              // ninguna salida es alcanzable ahora mismo
+
+    // Longitud del camino real (por el NavMesh) hasta una salida; infinito si no se puede llegar.
+    float LongitudRuta(Transform salida)
+    {
+        if (salida == null) { return float.PositiveInfinity; }
+        if (!NavMesh.SamplePosition(transform.position, out NavMeshHit desde, 3f, NavMesh.AllAreas)) { return float.PositiveInfinity; }
+        if (!NavMesh.SamplePosition(salida.position, out NavMeshHit hasta, 3f, NavMesh.AllAreas)) { return float.PositiveInfinity; }
+
+        var camino = new NavMeshPath();
+        if (!NavMesh.CalculatePath(desde.position, hasta.position, NavMesh.AllAreas, camino) || camino.status != NavMeshPathStatus.PathComplete)
+        {
+            return float.PositiveInfinity;
+        }
+        float largo = 0f;
+        for (int i = 1; i < camino.corners.Length; i++)
+        {
+            largo += Vector3.Distance(camino.corners[i - 1], camino.corners[i]);
+        }
+        return largo;
+    }
+
+    // La salida cuyo camino es más corto (con un pequeño sesgo personal). Null si ninguna es alcanzable.
+    Transform ElegirSalida()
+    {
+        float a = LongitudRuta(salidaPrincipal) * (salidaPrincipal == salidaElegida ? 0.9f : 1f);   // el 0.9 evita dudar entre dos rutas casi iguales
+        float b = LongitudRuta(salidaEmergencia) * (salidaEmergencia == salidaElegida ? 0.9f : 1f);
+        if (float.IsInfinity(a) && float.IsInfinity(b)) { return null; }
+        return a * preferencia <= b ? salidaPrincipal : salidaEmergencia;
+    }
+
+    // Cada cierto tiempo vuelve a pensar: si su ruta se bloqueó, cambia a otra salida.
+    void RevisarRuta()
+    {
+        if (Time.time < proximaRevision) { return; }
+        proximaRevision = Time.time + 0.8f + Random.value * 0.4f;
+
+        Transform mejor = ElegirSalida();
+        if (mejor == null)
+        {
+            if (!sinSalida)
+            {
+                sinSalida = true;
+                agente.ResetPath();
+                Colorear(new Color(1f, 0.5f, 0f));   // naranja: no encuentra ninguna salida
+            }
+            return;
+        }
+        if (sinSalida)
+        {
+            sinSalida = false;
+            if (animador != null && indicador != null) { Destroy(indicador); indicador = null; }
+            else if (animador == null) { Colorear(Color.white); }
+            salidaElegida = mejor;
+            Ir(mejor.position);
+            return;
+        }
+        if (mejor != salidaElegida)
+        {
+            salidaElegida = mejor;
+            CambiosDeRuta++;
+            Ir(mejor.position);
+        }
+    }
+
     void HacerEvacuacion()
     {
         if (retardo > 0f)
         {
             retardo -= Time.deltaTime;
-            if (retardo <= 0f && salidaElegida != null)
+            if (retardo <= 0f)
             {
-                Ir(salidaElegida.position);
+                Transform mejor = ElegirSalida();   // piensa de nuevo: pudo bloquearse algo mientras reaccionaba
+                if (mejor != null) { salidaElegida = mejor; }
+                if (salidaElegida != null) { Ir(salidaElegida.position); }
             }
             return;
         }
 
-        // Si la salida que iba a usar quedó bloqueada (RutaBloqueada) y aún está lejos, cambia a la otra.
-        if (!pasoPorSalida && RutaBloqueada.Activa && salidaElegida != null && salidaElegida == RutaBloqueada.SalidaAfectada
-            && DistanciaPlana(salidaElegida.position) > 6f)
+        // Mientras no haya llegado a la salida, vuelve a pensar su ruta: si algo la bloquea (derrumbe, fuego o un
+        // bloque que puso el jugador), elige la otra salida. Si no hay ninguna alcanzable, espera.
+        if (!pasoPorSalida)
         {
-            Transform otra = salidaElegida == salidaPrincipal ? salidaEmergencia : salidaPrincipal;
-            if (otra != null)
+            RevisarRuta();
+            if (sinSalida)
             {
-                salidaElegida = otra;
-                Ir(salidaElegida.position);
+                return;
             }
         }
 
@@ -307,8 +401,8 @@ public class PersonaSimulacro : MonoBehaviour
             return;
         }
 
-        bool cerca = DistanciaPlana(meta.position) < 2.5f;
-        bool llego = agente.hasPath && agente.remainingDistance <= agente.stoppingDistance + 0.3f;
+        bool cerca = pasoPorSalida ? DistanciaPlana(DestinoPatio) < 1.5f : DistanciaPlana(meta.position) < 2.5f;
+        bool llego = agente.hasPath && agente.pathStatus == NavMeshPathStatus.PathComplete && agente.remainingDistance <= agente.stoppingDistance + 0.3f;
         if (cerca || llego)
         {
             if (!pasoPorSalida)
@@ -316,7 +410,7 @@ public class PersonaSimulacro : MonoBehaviour
                 pasoPorSalida = true;
                 if (puntoEncuentro != null)
                 {
-                    Ir(puntoEncuentro.position);
+                    Ir(DestinoPatio);
                 }
             }
             else
@@ -359,7 +453,7 @@ public class PersonaSimulacro : MonoBehaviour
             agente.speed = 3.4f;
             if (puntoEncuentro != null)
             {
-                Ir(puntoEncuentro.position);
+                Ir(DestinoPatio);
             }
         }
     }

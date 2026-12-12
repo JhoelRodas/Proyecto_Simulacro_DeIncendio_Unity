@@ -246,6 +246,7 @@ public static class GeneradorFICCT
         Portico(g, nivel, y0);
         Interiores(g, y0, nivel);
         Escalera(g, nivel);
+        EscaleraEste(g, nivel);
         Marcadores(g, nivel, y0);
 
         Debug.Log("Piso " + (nivel + 1) + " listo.");
@@ -362,7 +363,9 @@ public static class GeneradorFICCT
             {
                 VentanaZ(g, n + "_ventanaS", x, 1.2f, 6.4f, y0);
                 VentanaZ(g, n + "_ventanaN", x, 9.6f, 14.8f, y0);
-                ParedZ(g, n + "_centro", x, 6.4f, 9.6f, yBase, yTope, Blanco);
+                // Puerta a la escalera de emergencia este (Z de 6.4 a 8.0); el resto del tramo central queda cerrado.
+                ParedZ(g, n + "_dintelPuerta", x, 6.4f, 8.0f, y0 + AltoPuerta, yTope, Blanco);
+                ParedZ(g, n + "_centro", x, 8.0f, 9.6f, yBase, yTope, Blanco);
             }
         }
     }
@@ -450,6 +453,8 @@ public static class GeneradorFICCT
         PuertaVidriera(g, "Biblioteca_puertaDoble", 36f, 43f, ZPasilloSurPB, y0, 2.4f);
         ParedZ(g, "Biblioteca_fondo", 43f, ZPasilloSurPB, ProfundidadEdificio, yBase, yTope, Blanco);
         FondoPlantaBaja(g, y0);
+        SalaDocentes(g, y0);
+        BancasPlantaBaja(g);
 
         // La caja: un cuarto de X 24 a 30 y Z de 3.6 a 10, con ventanillas hacia el lobby.
         ParedZ(g, "Caja_este", XCaja1, ZPasilloSurPB, ZCajaNorte, yBase, yTope, Blanco);
@@ -672,6 +677,115 @@ public static class GeneradorFICCT
         Bloque(nombre + "_respaldo", xa, suelo + 0.48f, zPared - 0.1f, xb, suelo + 0.9f, zPared, Beige, g);
     }
 
+    // ============ PLANTA BAJA: SALA DE DOCENTES Y BANCAS ============
+    // La sala de docentes es un cuarto NUEVO, al oeste de la escalera (X de 6 a 12, Z de 10 a 16), bajo la terraza.
+    // Tiene paredes propias, una puerta hacia el patio (en X = 7), una ventana al norte y está amueblada.
+    static void SalaDocentes(Transform g, float y0)
+    {
+        float s = 0.02f;   // la baldosa de la planta baja sobresale 2 cm
+        float yBase = y0 - Grosor;
+        float yTope = y0 + AlturaPared;
+
+        // Paredes: oeste, este (junto a la escalera), norte con ventana y sur con puerta.
+        ParedZ(g, "Docentes_paredO", 6f, PasilloNorte, ProfundidadEdificio, yBase, yTope, Blanco);
+        ParedZ(g, "Docentes_paredE", 12f, PasilloNorte, ProfundidadEdificio, yBase, yTope, Blanco);
+        VentanaX(g, "Docentes_ventanaN", 5.9f, 12.1f, ProfundidadEdificio, y0);
+        ParedXConPuerta(g, "Docentes_paredS", 5.9f, 12.1f, PasilloNorte, 7f, y0, Blanco);
+
+        // Mesa de reuniones con sus sillas.
+        Bloque("Docentes_mesa", 8.2f, s + 0.72f, 12.0f, 11.0f, s + 0.77f, 13.6f, Madera, g);
+        Bloque("Docentes_mesaPata1", 8.4f, s, 12.2f, 8.55f, s + 0.72f, 12.35f, Metal, g);
+        Bloque("Docentes_mesaPata2", 10.65f, s, 12.2f, 10.8f, s + 0.72f, 12.35f, Metal, g);
+        Bloque("Docentes_mesaPata3", 8.4f, s, 13.25f, 8.55f, s + 0.72f, 13.4f, Metal, g);
+        Bloque("Docentes_mesaPata4", 10.65f, s, 13.25f, 10.8f, s + 0.72f, 13.4f, Metal, g);
+        Silla(g, "Docentes_silla1", 9.0f, 11.55f, s, 1);
+        Silla(g, "Docentes_silla2", 10.2f, 11.55f, s, 1);
+        Silla(g, "Docentes_silla3", 9.0f, 14.05f, s, 0);
+        Silla(g, "Docentes_silla4", 10.2f, 14.05f, s, 0);
+        Silla(g, "Docentes_silla5", 7.7f, 12.8f, s, 3);
+
+        // Dos escritorios contra la pared oeste, con su silla.
+        for (int i = 0; i < 2; i++)
+        {
+            float z0 = 12.3f + i * 1.9f;
+            Bloque("Docentes_escritorio" + i, 6.1f, s + 0.72f, z0, 6.75f, s + 0.77f, z0 + 1.5f, Madera, g);
+            Bloque("Docentes_escritorioCajon" + i, 6.15f, s, z0 + 0.05f, 6.7f, s + 0.72f, z0 + 0.5f, Beige, g);
+            Bloque("Docentes_escritorioPata" + i, 6.15f, s, z0 + 1.35f, 6.7f, s + 0.72f, z0 + 1.45f, Metal, g);
+            Silla(g, "Docentes_sillaEscritorio" + i, 7.25f, z0 + 0.75f, s, 3);
+        }
+
+        // Casilleros y un estante contra la pared este.
+        Bloque("Docentes_casilleros", 11.35f, s, 10.4f, 11.9f, s + 2.0f, 11.8f, PanelGris, g);
+        Bloque("Docentes_estante", 11.45f, s, 14.2f, 11.9f, s + 1.8f, 15.8f, Madera, g);
+
+        // Una pizarra blanca en la pared norte.
+        Bloque("Docentes_pizarra", 8.0f, s + 1.1f, 15.88f, 10.2f, s + 2.1f, 15.92f, Blanco, g);
+
+        // Cartel sobre la puerta, hacia el patio.
+        Bloque("Docentes_placa", 6.1f, 2.45f, 9.76f, 7.9f, 2.95f, 9.88f, GrisOscuro, g);
+        GameObject t = new GameObject("Docentes_cartel");
+        t.transform.SetParent(g);
+        t.transform.position = new Vector3(7f, 2.7f, 9.74f);
+        t.transform.rotation = Quaternion.identity;   // la cara legible mira al patio (-Z)
+        TMPro.TextMeshPro tm = t.AddComponent<TMPro.TextMeshPro>();
+        tm.rectTransform.sizeDelta = new Vector2(1.7f, 0.45f);
+        tm.text = "SALA DE DOCENTES";
+        tm.enableAutoSizing = true;
+        tm.fontSizeMin = 0.5f;
+        tm.fontSizeMax = 3f;
+        tm.fontStyle = TMPro.FontStyles.Bold;
+        tm.alignment = TMPro.TextAlignmentOptions.Center;
+        tm.color = Color.white;
+    }
+
+    // Una silla: asiento, respaldo y una pata central. "respaldo" indica de qué lado está: 0 = +Z, 1 = -Z, 2 = +X, 3 = -X.
+    static void Silla(Transform g, string nombre, float cx, float cz, float suelo, int respaldo)
+    {
+        const float m = 0.22f;
+        Bloque(nombre + "_pata", cx - 0.04f, suelo, cz - 0.04f, cx + 0.04f, suelo + 0.45f, cz + 0.04f, GrisOscuro, g);
+        Bloque(nombre + "_asiento", cx - m, suelo + 0.45f, cz - m, cx + m, suelo + 0.5f, cz + m, Naranja, g);
+        switch (respaldo)
+        {
+            case 0: Bloque(nombre + "_respaldo", cx - m, suelo + 0.5f, cz + m - 0.04f, cx + m, suelo + 0.95f, cz + m, Naranja, g); break;
+            case 1: Bloque(nombre + "_respaldo", cx - m, suelo + 0.5f, cz - m, cx + m, suelo + 0.95f, cz - m + 0.04f, Naranja, g); break;
+            case 2: Bloque(nombre + "_respaldo", cx + m - 0.04f, suelo + 0.5f, cz - m, cx + m, suelo + 0.95f, cz + m, Naranja, g); break;
+            default: Bloque(nombre + "_respaldo", cx - m, suelo + 0.5f, cz - m, cx - m + 0.04f, suelo + 0.95f, cz + m, Naranja, g); break;
+        }
+    }
+
+    // Bancas de la planta baja: en el patio cubierto del frente (a lo largo de Z, mirando al patio, como las de la terraza)
+    // y dos en la plaza, bajo la arcada sur. Todas un 30 % más grandes que el prefab.
+    const float EscalaBancas = 1.3f;
+
+    static void BancasPlantaBaja(Transform g)
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Banca_Tablones.prefab");
+        if (prefab == null)
+        {
+            Debug.LogWarning("Falta el prefab de la banca. Ejecuta primero 'FICCT/Componente - Banca de tablones'.");
+            return;
+        }
+        // x, z, giro (90 = a lo largo de Z; 0 = a lo largo de X)
+        float[,] lugares =
+        {
+            { 3.2f, 2.7f, 90f }, { 3.2f, 13.3f, 90f }, { 10.4f, 2.7f, 90f },
+            { 24f, -1.6f, 0f }, { 42f, -1.6f, 0f }
+        };
+        for (int i = 0; i < lugares.GetLength(0); i++)
+        {
+            PonerBanca(prefab, g, "Banca_PB" + (i + 1), new Vector3(lugares[i, 0], 0.02f, lugares[i, 1]), lugares[i, 2]);
+        }
+    }
+
+    static void PonerBanca(GameObject prefab, Transform g, string nombre, Vector3 posicion, float giro)
+    {
+        GameObject banca = (GameObject)PrefabUtility.InstantiatePrefab(prefab, g);
+        banca.name = nombre;
+        banca.transform.position = posicion;
+        banca.transform.rotation = Quaternion.Euler(0f, giro, 0f);
+        banca.transform.localScale = Vector3.one * EscalaBancas;
+    }
+
     // ============ PÓRTICO: el frente de la planta baja y del piso 2 ============
     // En esos dos niveles, el frente (X de 0 a 12) no tiene salas. La planta baja es un patio
     // cubierto con columnas grandes, y el piso 2 es una terraza con baranda y bancas.
@@ -703,19 +817,17 @@ public static class GeneradorFICCT
             Baranda(g, "Baranda_sur", 1.1f, 0.1f, 12f, 0.1f, y0);
             Baranda(g, "Baranda_norte", 1.1f, ProfundidadEdificio - 0.1f, 12f, ProfundidadEdificio - 0.1f, y0);
 
-            // Tres bancas (el prefab que ya hicimos) mirando hacia el frente.
+            // Bancas (el prefab que ya hicimos) a lo largo de Z, mirando hacia el frente: tres junto al borde y dos más atrás.
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Banca_Tablones.prefab");
             if (prefab == null)
             {
                 Debug.LogWarning("Falta el prefab de la banca. Ejecuta primero 'FICCT/Componente - Banca de tablones'.");
                 return;
             }
-            float[] posicionesZ = { 2.7f, 8f, 13.3f };
-            foreach (float z in posicionesZ)
+            float[,] lugares = { { 1.7f, 2.7f }, { 1.7f, 8f }, { 1.7f, 13.3f }, { 6.5f, 2.7f }, { 6.5f, 13.3f } };
+            for (int i = 0; i < lugares.GetLength(0); i++)
             {
-                GameObject banca = (GameObject)PrefabUtility.InstantiatePrefab(prefab, g);
-                banca.transform.position = new Vector3(1.4f, y0, z);
-                banca.transform.rotation = Quaternion.Euler(0f, 90f, 0f);   // la banca va a lo largo de Z
+                PonerBanca(prefab, g, "Banca_P2_" + (i + 1), new Vector3(lugares[i, 0], y0, lugares[i, 1]), 90f);
             }
         }
     }
@@ -880,6 +992,71 @@ public static class GeneradorFICCT
         }
     }
 
+
+    // ================= ESCALERA DE EMERGENCIA EXTERIOR (este) =================
+    // Una segunda escalera, pegada a la pared del fondo (X = 62), a la que se sale por una puerta
+    // al final del pasillo de cada piso. Así los pisos de arriba tienen dos rutas de evacuación reales.
+    // Es una escalera de dos tramos con descanso, repetida en cada piso (como la central, pero al aire libre).
+    public const float EscEsteX0 = 62.1f;     // columna del tramo que sube (oeste)
+    public const float EscEsteX1 = 63.9f;
+    public const float EscEsteX2 = 64.1f;     // columna del tramo que llega al piso de arriba (este)
+    public const float EscEsteX3 = 65.9f;
+    public const float EscEsteZPlataforma0 = 6.3f;   // la plataforma frente a la puerta: Z de 6.3 a 8.7
+    public const float EscEsteZPie = 8.7f;           // de aquí arrancan los dos tramos (hacia +Z)
+
+    static void EscaleraEste(Transform g, int nivel)
+    {
+        float y0 = nivel * AlturaPiso;
+        const int peldanos = 10;
+        const float huella = 0.3f;
+        const float grosorTramo = 0.5f;
+        float alzada = (AlturaPiso / 2f) / peldanos;
+        float zDescanso = EscEsteZPie + peldanos * huella;   // 11.7
+        float zFin = zDescanso + 1.8f;                       // 13.5
+
+        // Plataforma frente a la puerta de este piso (la planta baja ya está a ras de suelo).
+        if (nivel >= 1)
+        {
+            Bloque("Este_plataforma", LargoEdificio - 0.1f, y0 - Grosor, EscEsteZPlataforma0, EscEsteX3 + 0.1f, y0, EscEsteZPie, Concreto, g);
+            Baranda(g, "Este_barandaE", EscEsteX3 + 0.1f, EscEsteZPlataforma0, EscEsteX3 + 0.1f, EscEsteZPie, y0);
+            Baranda(g, "Este_barandaS", LargoEdificio, EscEsteZPlataforma0, EscEsteX3 + 0.1f, EscEsteZPlataforma0, y0);
+            if (nivel == NumPisos - 1)
+            {
+                // Último piso: no hay tramo que suba, se cierra el borde norte de la columna oeste.
+                Baranda(g, "Este_barandaN", LargoEdificio, EscEsteZPie, EscEsteX1, EscEsteZPie, y0);
+            }
+        }
+        if (nivel >= NumPisos - 1)
+        {
+            return;
+        }
+
+        // Tramo 1: sube de y0 a y0 + 1.6 alejándose de la plataforma (hacia +Z).
+        for (int i = 1; i <= peldanos; i++)
+        {
+            float za = EscEsteZPie + (i - 1) * huella;
+            float cima = y0 + i * alzada;
+            Bloque("Este_peldanoA" + i, EscEsteX0, cima - grosorTramo, za, EscEsteX1, cima, za + huella, Granito, g);
+            // Muro lateral escalonado, para no caer por el borde.
+            Bloque("Este_lateralA" + i, EscEsteX1 - 0.1f, cima, za, EscEsteX1, cima + 0.9f, za + huella, Metal, g);
+        }
+
+        // Descanso: gira 180 grados.
+        Bloque("Este_descanso", EscEsteX0, y0 + 1.3f, zDescanso, EscEsteX3, y0 + 1.6f, zFin, Concreto, g);
+        Baranda(g, "Este_descansoN", EscEsteX0, zFin, EscEsteX3, zFin, y0 + 1.6f);
+        Baranda(g, "Este_descansoE", EscEsteX3, zDescanso, EscEsteX3, zFin, y0 + 1.6f);
+
+        // Tramo 2: sube de y0 + 1.6 a y0 + 3.2 (el piso de arriba), acercándose a la plataforma (hacia -Z).
+        for (int i = 1; i <= peldanos; i++)
+        {
+            float zb = zDescanso - i * huella;
+            float cima = y0 + 1.6f + i * alzada;
+            Bloque("Este_peldanoB" + i, EscEsteX2, cima - grosorTramo, zb, EscEsteX3, cima, zb + huella, Granito, g);
+            Bloque("Este_lateralB" + i, EscEsteX3, cima, zb, EscEsteX3 + 0.1f, cima + 0.9f, zb + huella, Metal, g);
+        }
+        // Muro entre los dos tramos, para no caer por el hueco de 20 cm.
+        Bloque("Este_divisor", EscEsteX1, y0, EscEsteZPie, EscEsteX2, y0 + 1.7f, zDescanso, Metal, g);
+    }
     // Puntos vacíos con el nombre de cada sala y cada tramo del pasillo.
     // No se ven en el juego. Los usaremos para colocar personas y misiones.
     static void Marcadores(Transform g, int nivel, float y0)
@@ -899,6 +1076,7 @@ public static class GeneradorFICCT
             CrearMarcador(g, prefijo + "CuartoFondo_2", new Vector3(59.5f, s, 11.1f));
             CrearMarcador(g, prefijo + "CuartoFondo_3", new Vector3(59.5f, s, 14.3f));
             CrearMarcador(g, prefijo + "Cuarto", new Vector3(23f, s, 12f));
+            CrearMarcador(g, prefijo + "Docentes", new Vector3(9.3f, s, 10.9f));
             CrearMarcador(g, prefijo + "Biblioteca_1", new Vector3(31f, s, 13f));
             CrearMarcador(g, prefijo + "Biblioteca_2", new Vector3(36f, s, 9f));
             CrearMarcador(g, prefijo + "Biblioteca_3", new Vector3(38f, s, 13f));

@@ -23,6 +23,7 @@ public class GestorSimulacro : MonoBehaviour
     int salvadas;
     int rescatadas;
     bool terminado;
+    public bool Terminado => terminado;
     bool exito;
     string motivo = "";
     float tiempo;
@@ -36,6 +37,7 @@ public class GestorSimulacro : MonoBehaviour
     void Awake()
     {
         Instancia = this;
+        PersonaSimulacro.ReiniciarContadores();
     }
 
     void OnEnable()
@@ -207,6 +209,10 @@ public class GestorSimulacro : MonoBehaviour
         GUI.Label(new Rect(20, 75, 460, 30), "Personas salvadas: " + salvadas + "/" + total, estiloTexto);
         GUI.Label(new Rect(20, 105, 460, 30), "Misión 1: guiar a " + rescatesNecesarios + " personas (" + rescatadas + "/" + rescatesNecesarios + ")", estiloTexto);
         GUI.Label(new Rect(20, 135, 460, 30), "Misión 2: revisar el aula vacía (piso 2) " + (misionExtra ? "[HECHA]" : "[pendiente]"), estiloTexto);
+        if (PersonaSimulacro.CambiosDeRuta > 0)
+        {
+            GUI.Label(new Rect(20, 165, 560, 30), "Personas que cambiaron de ruta: " + PersonaSimulacro.CambiosDeRuta, estiloTexto);
+        }
 
         if (Time.time < avisoHasta)
         {

@@ -1,22 +1,19 @@
 using System.Collections;
 using UnityEngine;
 
-// Ruta bloqueada (requerimiento 4c). Tras la alarma, un derrumbe cierra una salida:
-// el obstáculo tiene NavMeshObstacle con "Carve" activado, que RECORTA el NavMesh; las personas recalculan
-// y las que iban a esa salida cambian a la otra (lo hace PersonaSimulacro).
+// Ruta bloqueada (requerimiento 4c). Unos segundos después de la alarma, un derrumbe cierra la escalera central:
+// el obstáculo lleva un NavMeshObstacle con "Carve" activado, que RECORTA el NavMesh. Las personas (PersonaSimulacro)
+// revisan su ruta cada cierto tiempo, ven que ya no pueden pasar y cambian a la otra salida (escalera de emergencia).
 public class RutaBloqueada : MonoBehaviour
 {
     public static bool Activa { get; private set; }
-    public static Transform SalidaAfectada { get; private set; }
 
     [SerializeField] GameObject barrera;                 // empieza desactivada
     [SerializeField] float segundosDespuesDeLaAlarma = 18f;
-    [SerializeField] string nombreSalidaAfectada = "SalidaEmergencia";
 
     void OnEnable()
     {
         Activa = false;
-        SalidaAfectada = null;
         if (barrera != null) { barrera.SetActive(false); }
         GestorEmergencia.EmergenciaIniciada += Empezar;
     }
@@ -25,7 +22,6 @@ public class RutaBloqueada : MonoBehaviour
     {
         GestorEmergencia.EmergenciaIniciada -= Empezar;
         Activa = false;
-        SalidaAfectada = null;
     }
 
     void Empezar()
@@ -37,12 +33,10 @@ public class RutaBloqueada : MonoBehaviour
     {
         yield return new WaitForSeconds(segundosDespuesDeLaAlarma);
         if (barrera != null) { barrera.SetActive(true); }
-        GameObject salida = GameObject.Find(nombreSalidaAfectada);
-        SalidaAfectada = salida != null ? salida.transform : null;
         Activa = true;
         if (GestorSimulacro.Instancia != null)
         {
-            GestorSimulacro.Instancia.Avisar("¡Salida de emergencia BLOQUEADA! Usa la salida principal");
+            GestorSimulacro.Instancia.Avisar("¡Escalera central BLOQUEADA por un derrumbe! Usa la escalera de emergencia (este)");
         }
     }
 }

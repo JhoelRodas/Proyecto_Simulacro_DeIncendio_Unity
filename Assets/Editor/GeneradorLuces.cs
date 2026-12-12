@@ -121,19 +121,20 @@ public static class GeneradorLuces
             rojas.Add(l);
         }
 
-        // Carteles de salida: uno por piso (2 a 4) junto a la escalera, y el de la salida de emergencia en la planta baja.
+        // Carteles de salida: en los pisos 2 a 4 hay uno junto a la escalera central (se pone en rojo "BLOQUEADA"
+        // cuando se derrumba) y otro al final del pasillo, junto a la puerta de la escalera de emergencia (este).
         // En la planta baja no hay cartel en la entrada: ahí la salida es evidente.
         var senales = new List<SenalSalida>();
         for (int piso = 2; piso <= 4; piso++)
         {
             float y = 3.2f * (piso - 1) + 0.05f;
-            senales.Add(CrearCartel(raiz.transform, matSenal, "SALIDA", new Vector3(10.8f, y + 2.5f, 8f), false, "Cartel_Escalera_P" + piso));
+            senales.Add(CrearCartel(raiz.transform, matSenal, "SALIDA", new Vector3(10.8f, y + 2.5f, 8f), true, "Cartel_Escalera_P" + piso));
+            senales.Add(CrearCartel(raiz.transform, matSenal, "SALIDA\nEMERGENCIA", new Vector3(60f, y + 2.5f, 7f), false, "Cartel_EscaleraEste_P" + piso));
         }
         GameObject se = GameObject.Find("SalidaEmergencia");
         if (se != null)
         {
-            // Antes de la barrera (X = 59.5): así se ve en rojo "BLOQUEADA" al acercarse.
-            senales.Add(CrearCartel(raiz.transform, matSenal, "SALIDA\nEMERGENCIA", new Vector3(57.5f, se.transform.position.y + 2.45f, se.transform.position.z), true, "Cartel_SalidaEmergencia"));
+            senales.Add(CrearCartel(raiz.transform, matSenal, "SALIDA\nEMERGENCIA", new Vector3(57.5f, se.transform.position.y + 2.45f, se.transform.position.z), false, "Cartel_SalidaEmergencia"));
         }
 
         control.normales = luces.ToArray();

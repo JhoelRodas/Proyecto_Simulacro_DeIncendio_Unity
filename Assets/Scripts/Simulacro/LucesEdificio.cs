@@ -19,7 +19,7 @@ public class LucesEdificio : MonoBehaviour
     public Renderer[] lamparasEmergencia;
     public SenalSalida[] senales;
 
-    [SerializeField] float ambienteEnEmergencia = 0.3f;   // cuánto baja la luz ambiente al cortarse la luz
+    [SerializeField] float ambienteEnEmergencia = 0.7f;   // luz ambiente al cortarse la luz (no debe quedar todo negro)
 
     static readonly int Estado = Shader.PropertyToID("_Estado");
     static readonly int Emision = Shader.PropertyToID("_EmissionColor");

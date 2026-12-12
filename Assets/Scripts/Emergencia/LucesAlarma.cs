@@ -23,14 +23,15 @@ public class LucesAlarma : MonoBehaviour
     public void Activar()
     {
         activas = true;
-        sol.intensity = intendidadSolEmergencia;
+        sol.intensity = Mathf.Max(intendidadSolEmergencia, sol.intensity * 0.8f);   // afuera sigue siendo de día
 
-        RenderSettings.ambientIntensity = intensidadCieloEmergencia;
+        RenderSettings.ambientIntensity = Mathf.Max(intensidadCieloEmergencia, 0.7f);
         DynamicGI.UpdateEnvironment();
 
         foreach (Light luz in luces)
         {
             luz.enabled = true;
+            luz.range = Mathf.Min(luz.range, 10f);   // la luz roja de alarma no debe teñir todo el escenario
         }
     }
 
@@ -44,7 +45,7 @@ public class LucesAlarma : MonoBehaviour
         float latido = Mathf.PingPong(Time.time * velocidad, 1f);
         foreach (Light luz in luces)
         {
-            luz.intensity = latido * intensidadMaxima;
+            luz.intensity = latido * Mathf.Min(intensidadMaxima, 1.8f);
         }
     }
 }

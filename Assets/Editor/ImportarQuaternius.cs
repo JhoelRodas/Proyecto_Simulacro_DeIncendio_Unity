@@ -9,7 +9,7 @@ public static class ImportarQuaternius
 {
     static readonly string[] Rutas = { "Assets/Personajes/Quaternius/Quaternius_Animaciones.fbx", "Assets/Personajes/Quaternius/Quaternius_Animaciones2.fbx" };
 
-    [MenuItem("FICCT/16 - Importar animaciones Quaternius")]
+    //[MenuItem("FICCT/16 - Importar animaciones Quaternius")]
     static void Importar()
     {
         foreach (string r in Rutas) { Importar(r); }

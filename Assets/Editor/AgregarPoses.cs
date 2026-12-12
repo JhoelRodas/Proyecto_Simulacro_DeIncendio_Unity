@@ -11,7 +11,7 @@ public static class AgregarPoses
 {
     const string RutaControlador = "Assets/Personajes/PersonaAnimator.controller";
 
-    [MenuItem("FICCT/17 - Agregar poses (preocupación y festejo) al Animator")]
+    //[MenuItem("FICCT/17 - Agregar poses (preocupación y festejo) al Animator")]
     static void Agregar()
     {
         AnimatorController c = AssetDatabase.LoadAssetAtPath<AnimatorController>(RutaControlador);

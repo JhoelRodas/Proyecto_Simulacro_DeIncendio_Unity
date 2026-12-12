@@ -70,6 +70,24 @@ public class GestorSimulacro : MonoBehaviour
         salud = FindFirstObjectByType<SaludJugador>();
         controlador = FindFirstObjectByType<ControladorPrimeraPersona>();
         total = PersonaSimulacro.Todas.Count;
+
+        // Puntaje máximo posible: la suma de los puntos de todas las autoridades.
+        puntosMaximos = 0;
+        foreach (CargoPersona c in FindObjectsByType<CargoPersona>(FindObjectsSortMode.None)) { puntosMaximos += c.puntos; }
+    }
+
+    // ---------- Puntaje por jerarquía ----------
+    int puntos;
+    int puntosMaximos;
+    string ultimaAutoridad = "";
+    public int Puntos => puntos;
+    public int PuntosMaximos => puntosMaximos;
+
+    public void SumarPuntos(int cantidad, string cargo)
+    {
+        puntos += cantidad;
+        ultimaAutoridad = cargo;
+        Avisar("¡" + cargo + " a salvo! +" + cantidad + " puntos");
     }
 
 
@@ -274,6 +292,21 @@ public class GestorSimulacro : MonoBehaviour
             GUI.Label(new Rect(20, 165, 560, 30), "Personas que cambiaron de ruta: " + PersonaSimulacro.CambiosDeRuta, estiloTexto);
         }
 
+        // Barra de puntaje (autoridades salvadas), arriba a la derecha.
+        if (puntosMaximos > 0)
+        {
+            float ancho = 320f, x = Screen.width - ancho - 20f, y = 40f;
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(new Rect(x - 10, y, ancho + 20, 78), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(x, y + 4, ancho, 30), "Puntaje: " + puntos + " / " + puntosMaximos, estiloTexto);
+            GUI.color = new Color(0.25f, 0.25f, 0.25f, 1f);
+            GUI.DrawTexture(new Rect(x, y + 42, ancho, 22), Texture2D.whiteTexture);
+            GUI.color = new Color(1f, 0.8f, 0.15f, 1f);
+            GUI.DrawTexture(new Rect(x, y + 42, ancho * Mathf.Clamp01(puntos / (float)puntosMaximos), 22), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
         if (Time.time < avisoHasta)
         {
             GUI.Label(new Rect(0, 12, Screen.width, 36), aviso, new GUIStyle(estiloTexto) { alignment = TextAnchor.MiddleCenter, fontSize = 24 });
@@ -303,7 +336,12 @@ public class GestorSimulacro : MonoBehaviour
         GUI.Label(new Rect(cx - 400, y + 200, 800, 30), "Personas guiadas por ti: " + rescatadas + " (necesarias: " + rescatesNecesarios + ")", centro);
         GUI.Label(new Rect(cx - 400, y + 235, 800, 30), "Misión 2 (revisar el aula vacía): " + (misionExtra ? "cumplida" : "no cumplida"), centro);
 
-        if (GUI.Button(new Rect(cx - 130, y + 300, 260, 60), "Reiniciar (R)", estiloBoton))
+        if (puntosMaximos > 0)
+        {
+            GUI.Label(new Rect(cx - 400, y + 270, 800, 30), "Puntaje por autoridades salvadas: " + puntos + " de " + puntosMaximos, centro);
+        }
+
+        if (GUI.Button(new Rect(cx - 130, y + 320, 260, 60), "Reiniciar (R)", estiloBoton))
         {
             Reiniciar();
         }

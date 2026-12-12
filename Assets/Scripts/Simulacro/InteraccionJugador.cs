@@ -54,7 +54,10 @@ public class InteraccionJugador : MonoBehaviour
 
         if (cercana != null)
         {
-            mensaje = "Presiona E para guiar a la persona hasta la salida";
+            CargoPersona autoridad = cercana.GetComponent<CargoPersona>();
+            mensaje = autoridad != null
+                ? "Presiona E para guiar al/la " + autoridad.cargo + " (+" + autoridad.puntos + " puntos) hasta la salida"
+                : "Presiona E para guiar a la persona hasta la salida";
             if (pulsoE)
             {
                 cercana.Rescatar(transform);

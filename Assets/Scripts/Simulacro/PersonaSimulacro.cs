@@ -189,9 +189,9 @@ public class PersonaSimulacro : MonoBehaviour
     // La llama el GestorSimulacro cuando empieza la emergencia.
     public void Evacuar()
     {
-        if (Estado == EstadoPersona.Salvada)
+        if (Estado == EstadoPersona.Salvada || Estado == EstadoPersona.Esperando || Estado == EstadoPersona.Siguiendo)
         {
-            return;
+            return;   // las que ya esperan ayuda (o ya vienen con el jugador) no vuelven a empezar
         }
 
         agente.ResetPath();
@@ -217,6 +217,14 @@ public class PersonaSimulacro : MonoBehaviour
         pasoPorSalida = false;
         sinSalida = false;
         proximaRevision = Time.time + Random.value;
+    }
+
+    // Una autoridad atrapada se queda asustada dentro de su sala desde el principio, esperando que la rescaten.
+    public void EsperarAyuda()
+    {
+        agente.ResetPath();
+        Estado = EstadoPersona.Esperando;
+        Colorear(tipo == TipoPersona.Desorientada ? new Color(1f, 0.9f, 0.1f) : new Color(0.95f, 0.15f, 0.1f));
     }
 
     // Cuando el jugador pulsa E cerca de ella.
@@ -526,6 +534,8 @@ public class PersonaSimulacro : MonoBehaviour
         if (GestorSimulacro.Instancia != null)
         {
             GestorSimulacro.Instancia.PersonaSalvada(fueRescatada);
+            CargoPersona autoridad = GetComponent<CargoPersona>();
+            if (autoridad != null) { GestorSimulacro.Instancia.SumarPuntos(autoridad.puntos, autoridad.cargo.ToString()); }
         }
     }
 

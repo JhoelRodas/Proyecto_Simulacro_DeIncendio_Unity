@@ -8,6 +8,8 @@ using UnityEngine;
 public class VocesPersona : MonoBehaviour
 {
     static AudioClip[] ayuda, panico, alivio, rescatado;
+    static AudioClip festejo;      // ovación de la multitud, una sola vez
+    static bool festejoSonado;
     static float ultimaVozPanico;   // para que no griten todas a la vez
 
     PersonaSimulacro persona;
@@ -24,18 +26,20 @@ public class VocesPersona : MonoBehaviour
         panico = todos.Where(c => c.name.StartsWith("panico_")).ToArray();
         alivio = todos.Where(c => c.name.StartsWith("alivio_")).ToArray();
         rescatado = todos.Where(c => c.name.StartsWith("rescatado_")).ToArray();
+        festejo = todos.FirstOrDefault(c => c.name == "festejo_1");
     }
 
     void Awake()
     {
         Cargar();
+        festejoSonado = false;   // al empezar la escena (también tras reiniciar con R)
         persona = GetComponent<PersonaSimulacro>();
         fuente = gameObject.AddComponent<AudioSource>();
         fuente.playOnAwake = false;
         fuente.spatialBlend = 1f;                          // sonido 3D
         fuente.rolloffMode = AudioRolloffMode.Logarithmic;
-        fuente.minDistance = 3f;
-        fuente.maxDistance = 40f;
+        fuente.minDistance = 6f;
+        fuente.maxDistance = 50f;
         fuente.dopplerLevel = 0f;
         fuente.pitch = Random.Range(0.9f, 1.15f);          // cada persona suena un poco distinta
         proxima = Time.time + Random.Range(1f, 5f);
@@ -86,6 +90,11 @@ public class VocesPersona : MonoBehaviour
                 if (persona.Festejando && !festejoDicho)
                 {
                     festejoDicho = true;
+                    if (!festejoSonado && festejo != null)
+                    {
+                        festejoSonado = true;
+                        AudioSource.PlayClipAtPoint(festejo, Camera.main != null ? Camera.main.transform.position : transform.position, 0.5f);
+                    }
                     if (Random.value < 0.6f) { fuente.Stop(); Decir(alivio, 0.8f); }
                 }
                 break;

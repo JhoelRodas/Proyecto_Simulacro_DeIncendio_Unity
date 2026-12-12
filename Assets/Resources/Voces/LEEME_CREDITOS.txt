@@ -1,0 +1,4 @@
+Audios de las voces (todos de uso libre):
+- ayuda_*, panico_* (gritos): "male grunt/yelling sounds" de HaelDB, OpenGameArt, licencia CC0.
+- ayuda_7, panico_6, rescatado_*, alivio_1: "Voiceover Pack" de Kenney (kenney.nl), CC0.
+- alivio_2, alivio_3, festejo_1: Mixkit (mixkit.co), Mixkit License (uso libre, gratis).

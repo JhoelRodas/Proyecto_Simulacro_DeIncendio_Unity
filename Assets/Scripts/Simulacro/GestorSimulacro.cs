@@ -72,6 +72,57 @@ public class GestorSimulacro : MonoBehaviour
         total = PersonaSimulacro.Todas.Count;
     }
 
+
+    // ---------- La sirena ----------
+    // En vez de un solo sonido "en tu oído", hay altavoces repartidos por los pasillos de cada piso (sonido 3D):
+    // la sirena se oye fuerte cerca de un altavoz y casi nada cuando estás lejos o afuera.
+    readonly System.Collections.Generic.List<AudioSource> sirenas = new System.Collections.Generic.List<AudioSource>();
+
+    void CrearSirenas()
+    {
+        if (sonidoAlarma == null || sonidoAlarma.clip == null) { return; }
+        float[] xs = { 16f, 46f };
+        for (int piso = 0; piso < 4; piso++)
+        {
+            foreach (float x in xs)
+            {
+                GameObject o = new GameObject("Altavoz_alarma_P" + (piso + 1) + "_" + x);
+                o.transform.SetParent(transform);
+                o.transform.position = new Vector3(x, piso * 3.2f + 2.6f, 8f);
+                AudioSource a = o.AddComponent<AudioSource>();
+                a.clip = sonidoAlarma.clip;
+                a.loop = true;
+                a.spatialBlend = 1f;                              // sonido 3D
+                a.rolloffMode = AudioRolloffMode.Logarithmic;
+                a.minDistance = 4f;                               // hasta 3 m suena al máximo; luego baja con la distancia
+                a.maxDistance = 45f;
+                a.dopplerLevel = 0f;
+                a.volume = VolumenSirena;
+                a.time = Random.Range(0f, 0.05f) * a.clip.length; // que no estén perfectamente en fase
+                a.Play();
+                sirenas.Add(a);
+            }
+        }
+    }
+
+    const float VolumenSirena = 0.09f;
+
+    // La sirena no suena sin parar (agobia): 5 s fuerte y 7 s casi en silencio, con subida y bajada suaves.
+    void ModularSirenas()
+    {
+        if (sirenas.Count == 0) { return; }
+        float ciclo = Mathf.Repeat(Time.time, 12f);
+        float ganancia = ciclo < 5f ? 1f : 0.1f;
+        foreach (AudioSource a in sirenas)
+        {
+            if (a != null) { a.volume = Mathf.MoveTowards(a.volume, VolumenSirena * ganancia, Time.deltaTime * 0.15f); }
+        }
+    }
+
+    void PararSirenas()
+    {
+        foreach (AudioSource a in sirenas) { if (a != null) { a.Stop(); } }
+    }
     // La llama el GestorEmergencia cuando suena la alarma.
     void IniciarEmergencia()
     {
@@ -80,7 +131,7 @@ public class GestorSimulacro : MonoBehaviour
         total = PersonaSimulacro.Todas.Count;
         if (sonidoAlarma != null)
         {
-            sonidoAlarma.Play();
+            CrearSirenas();
         }
         foreach (PersonaSimulacro p in PersonaSimulacro.Todas.ToArray())
         {
@@ -114,6 +165,7 @@ public class GestorSimulacro : MonoBehaviour
 
     void Update()
     {
+        ModularSirenas();
         if (terminado)
         {
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
@@ -169,6 +221,7 @@ public class GestorSimulacro : MonoBehaviour
         if (sonidoAlarma != null)
         {
             sonidoAlarma.Stop();
+            PararSirenas();
         }
         if (controlador != null)
         {

@@ -113,6 +113,13 @@ public static class PuenteEntradas
         foreach (Fuego f in Fuego.Todos) { if (f.Apagado) { apagados++; } else if (f.Encendido) { encendidos++; } }
         sb.AppendLine("Bloques del jugador colocados: " + UnityEngine.Object.FindObjectsByType<BloqueJugador>(FindObjectsSortMode.None).Length);
         sb.AppendLine("Voces: sonando=" + UnityEngine.Object.FindObjectsByType<VocesPersona>(FindObjectsSortMode.None).Count(v => v.GetComponent<AudioSource>().isPlaying) + " de " + UnityEngine.Object.FindObjectsByType<VocesPersona>(FindObjectsSortMode.None).Length + " personas con voz");
+        {
+            var alt = UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Where(a => a.name.StartsWith("Altavoz_alarma")).ToArray();
+            var lis = UnityEngine.Object.FindFirstObjectByType<AudioListener>();
+            float suma = 0f;
+            if (lis != null) { foreach (var a in alt) { float d = Vector3.Distance(lis.transform.position, a.transform.position); suma += a.volume * Mathf.Clamp01(a.minDistance / Mathf.Max(d, a.minDistance)) * (d > a.maxDistance ? 0f : 1f); } }
+            sb.AppendLine("Sirena: altavoces sonando=" + alt.Count(a => a.isPlaying) + " de " + alt.Length + " vol_que_oye_el_jugador=" + suma.ToString("0.00"));
+        }
         sb.AppendLine("Fuegos: encendidos=" + encendidos + " apagados=" + apagados + " total=" + Fuego.Todos.Count);
         var fu = new List<string>();
         foreach (Fuego f in Fuego.Todos) { fu.Add(f.name + (f.Apagado ? "[apagado]" : f.Encendido ? "[arde]" : "[inactivo]") + f.transform.position.ToString("0.0")); }

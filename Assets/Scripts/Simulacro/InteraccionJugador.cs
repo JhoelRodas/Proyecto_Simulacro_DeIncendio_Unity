@@ -89,6 +89,32 @@ public class InteraccionJugador : MonoBehaviour
             }
         }
 
+        // 3) Si no hay nada más que hacer, ¿hay una puerta cerca para abrir o cerrar?
+        if (mensaje == "")
+        {
+            PuertaFuncional puerta = null;
+            float mejorP = 2.2f;
+            foreach (PuertaFuncional p in PuertaFuncional.Todas)
+            {
+                Vector3 d = p.Centro - transform.position;
+                if (Mathf.Abs(d.y) > 1.6f) { continue; }
+                float dist = new Vector2(d.x, d.z).magnitude;
+                if (dist < mejorP)
+                {
+                    mejorP = dist;
+                    puerta = p;
+                }
+            }
+            if (puerta != null)
+            {
+                mensaje = puerta.Abierta ? "Presiona E para cerrar la puerta" : "Presiona E para abrir la puerta";
+                if (pulsoE)
+                {
+                    puerta.Alternar();
+                }
+            }
+        }
+
         gestor.MensajeInteraccion = mensaje;
     }
 }

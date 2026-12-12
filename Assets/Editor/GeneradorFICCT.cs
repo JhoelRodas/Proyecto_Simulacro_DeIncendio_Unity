@@ -10,7 +10,7 @@ using UnityEngine;
 //   X = a lo largo del edificio (el frente está en X = 0, el fondo en X = LargoEdificio)
 //   Z = a lo ancho (0 = lado sur, 16 = lado norte). El pasillo va en el centro, Z de 6 a 10.
 //   Y = altura. Cada piso está 3.2 m sobre el anterior.
-public static class GeneradorFICCT
+public static partial class GeneradorFICCT
 {
     // ================= MEDIDAS (en metros) =================
     const float Grosor = 0.2f;          // grosor de paredes y losas
@@ -425,6 +425,8 @@ public static class GeneradorFICCT
         ParedZ(g, "Limpieza_lado", CuartoLimpiezaX, 8f, PasilloNorte, yBase, yTope, Blanco);
         ParedXConPuerta(g, "Limpieza_puerta", CuartoLimpiezaX, LargoEdificio, 8f, CuartoLimpiezaX + 2f, y0, Blanco);
 
+        Mobiliario(g, y0, nivel);
+
         if (nivel >= 2)
         {
             SalaEspera(g, y0, nivel);   // solo donde hay oficinas; abajo está el pórtico
@@ -680,6 +682,8 @@ public static class GeneradorFICCT
     // ============ PLANTA BAJA: SALA DE DOCENTES Y BANCAS ============
     // La sala de docentes es un cuarto NUEVO, al oeste de la escalera (X de 6 a 12, Z de 10 a 16), bajo la terraza.
     // Tiene paredes propias, una puerta hacia el patio (en X = 7), una ventana al norte y está amueblada.
+    const float ZDocentesSur = 8.0f;   // la pared de la puerta: el cuarto sobresale 2 m hacia el patio, lejos del inicio de la escalera
+
     static void SalaDocentes(Transform g, float y0)
     {
         float s = 0.02f;   // la baldosa de la planta baja sobresale 2 cm
@@ -687,10 +691,10 @@ public static class GeneradorFICCT
         float yTope = y0 + AlturaPared;
 
         // Paredes: oeste, este (junto a la escalera), norte con ventana y sur con puerta.
-        ParedZ(g, "Docentes_paredO", 6f, PasilloNorte, ProfundidadEdificio, yBase, yTope, Blanco);
-        ParedZ(g, "Docentes_paredE", 12f, PasilloNorte, ProfundidadEdificio, yBase, yTope, Blanco);
+        ParedZ(g, "Docentes_paredO", 6f, ZDocentesSur, ProfundidadEdificio, yBase, yTope, Blanco);
+        ParedZ(g, "Docentes_paredE", 12f, ZDocentesSur, ProfundidadEdificio, yBase, yTope, Blanco);
         VentanaX(g, "Docentes_ventanaN", 5.9f, 12.1f, ProfundidadEdificio, y0);
-        ParedXConPuerta(g, "Docentes_paredS", 5.9f, 12.1f, PasilloNorte, 7f, y0, Blanco);
+        ParedXConPuerta(g, "Docentes_paredS", 5.9f, 12.1f, ZDocentesSur, 7.5f, y0, Blanco);
 
         // Mesa de reuniones con sus sillas.
         Bloque("Docentes_mesa", 8.2f, s + 0.72f, 12.0f, 11.0f, s + 0.77f, 13.6f, Madera, g);
@@ -722,13 +726,13 @@ public static class GeneradorFICCT
         Bloque("Docentes_pizarra", 8.0f, s + 1.1f, 15.88f, 10.2f, s + 2.1f, 15.92f, Blanco, g);
 
         // Cartel sobre la puerta, hacia el patio.
-        Bloque("Docentes_placa", 6.1f, 2.45f, 9.76f, 7.9f, 2.95f, 9.88f, GrisOscuro, g);
+        Bloque("Docentes_placa", 6.4f, 2.45f, ZDocentesSur - 0.24f, 8.6f, 2.95f, ZDocentesSur - 0.12f, GrisOscuro, g);
         GameObject t = new GameObject("Docentes_cartel");
         t.transform.SetParent(g);
-        t.transform.position = new Vector3(7f, 2.7f, 9.74f);
+        t.transform.position = new Vector3(7.5f, 2.7f, ZDocentesSur - 0.26f);
         t.transform.rotation = Quaternion.identity;   // la cara legible mira al patio (-Z)
         TMPro.TextMeshPro tm = t.AddComponent<TMPro.TextMeshPro>();
-        tm.rectTransform.sizeDelta = new Vector2(1.7f, 0.45f);
+        tm.rectTransform.sizeDelta = new Vector2(2.0f, 0.45f);
         tm.text = "SALA DE DOCENTES";
         tm.enableAutoSizing = true;
         tm.fontSizeMin = 0.5f;
@@ -1296,6 +1300,7 @@ public static class GeneradorFICCT
         ParedX(g, nombre + "_izq", xa, p0, z, yBase, yTope, mat);
         ParedX(g, nombre + "_der", p1, xb, z, yBase, yTope, mat);
         ParedX(g, nombre + "_dintel", p0, p1, z, y0 + AltoPuerta, yTope, mat);
+        PuertaHoja(g, nombre, p0, p1, z, y0);
     }
 
     // Una ventana en una pared a lo largo de X: antepecho gris abajo, vidrio en medio y dintel arriba.
@@ -1376,7 +1381,7 @@ public static class GeneradorFICCT
     }
 
     // ================= MATERIALES =================
-    static Material Blanco, Rosado, Vidrio, GrisOscuro, Baldosa, Beige, Cesped, Concreto, Naranja, Madera, Metal, Ladrillo, PanelGris, Granito;
+    static Material Blanco, Rosado, Vidrio, GrisOscuro, Baldosa, Beige, Cesped, Concreto, Naranja, Madera, Metal, Ladrillo, PanelGris, Granito, Puerta, Pantalla;
 
     static void CargarMateriales()
     {
@@ -1394,6 +1399,8 @@ public static class GeneradorFICCT
         Ladrillo = Mat("FICCT_Ladrillo", new Color(0.62f, 0.28f, 0.2f));
         PanelGris = Mat("FICCT_PanelGris", new Color(0.6f, 0.63f, 0.66f));
         Granito = Mat("FICCT_Granito", new Color(0.5f, 0.46f, 0.42f));
+        Puerta = Mat("FICCT_Puerta", new Color(0.45f, 0.3f, 0.18f));
+        Pantalla = Mat("FICCT_Pantalla", new Color(0.12f, 0.3f, 0.45f));
     }
 
     // Busca el material en Assets/Materiales/FICCT. Si no existe, lo crea con ese color.

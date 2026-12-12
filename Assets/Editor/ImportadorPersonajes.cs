@@ -20,7 +20,7 @@ public class ImportadorPersonajes : AssetPostprocessor
         ModelImporter importador = (ModelImporter)assetImporter;
         importador.animationType = ModelImporterAnimationType.Human;
 
-        bool esAnimacion = assetPath.Contains("/Animaciones/");
+        bool esAnimacion = assetPath.Contains("/Animaciones/") || assetPath.Contains("/Quaternius/");
         importador.importAnimation = esAnimacion;
         // El bucle de las animaciones NO se pone aquí (los clips aún no se conocen y se borraría):
         // lo hace ActivarBucles() después de importar.

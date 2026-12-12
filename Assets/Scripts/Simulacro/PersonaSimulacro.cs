@@ -29,6 +29,7 @@ public class PersonaSimulacro : MonoBehaviour
 
     public EstadoPersona Estado { get; private set; } = EstadoPersona.Rutina;
     public bool NecesitaAyuda => Estado == EstadoPersona.Esperando;
+    public bool Festejando => festejando;
 
     // Todas las personas activas en la escena (se llena solas en OnEnable).
     public static readonly List<PersonaSimulacro> Todas = new List<PersonaSimulacro>();
@@ -70,6 +71,7 @@ public class PersonaSimulacro : MonoBehaviour
     {
         agente = GetComponent<NavMeshAgent>();
         visuales = GetComponentsInChildren<Renderer>();
+        if (GetComponent<VocesPersona>() == null) { gameObject.AddComponent<VocesPersona>(); }
         animador = GetComponentInChildren<Animator>();   // existe solo si el prefab es un personaje animado
         if (animador != null)
         {
@@ -269,6 +271,64 @@ public class PersonaSimulacro : MonoBehaviour
         animador.SetBool("Asustada", Estado == EstadoPersona.Esperando);
         bool herida = Estado == EstadoPersona.Siguiendo || (fueRescatada && Estado == EstadoPersona.Evacuando);
         animador.SetBool("Herida", herida);
+        ActualizarPose();
+    }
+
+    // ---------- Poses (preocupación, conversación, festejo) ----------
+    // 0 = ninguna, 1 = asustada/preocupada, 2 = teléfono, 3 = hablando, 4 = festejo, 5 = negando con la cabeza. Las define el Animator.
+    int poseRutina;       // lo que hace mientras espera en su rutina
+    int poseLlegada;      // cómo espera al llegar al punto de encuentro (preocupada por el edificio)
+    bool festejando;
+    static readonly Vector3 CentroEdificio = new Vector3(31f, 0f, 8f);
+
+    void ElegirPoseRutina()
+    {
+        float r = Random.value;
+        poseRutina = r < 0.5f ? 0 : (r < 0.8f ? 3 : 2);
+    }
+
+    // Hay que celebrar cuando se salvó todo el mundo, o la misión terminó con éxito.
+    public static bool ForzarFestejo;   // solo para pruebas desde el puente de comandos
+
+    static bool HayQueFestejar()
+    {
+        GestorSimulacro g = GestorSimulacro.Instancia;
+        if (ForzarFestejo) { return true; }
+        return g != null && g.Total > 0 && (g.Salvadas >= g.Total || (g.Terminado && g.Exito));
+    }
+
+    void ActualizarPose()
+    {
+        int pose = 0;
+        bool quieta = agente.velocity.sqrMagnitude < 0.04f;
+
+        if (Estado == EstadoPersona.Rutina && quieta)
+        {
+            pose = poseRutina;
+        }
+        else if (Estado == EstadoPersona.Salvada)
+        {
+            if (poseLlegada == 0)
+            {
+                float r = Random.value;
+                poseLlegada = r < 0.35f ? 1 : (r < 0.55f ? 5 : (r < 0.8f ? 2 : 3));
+            }
+            if (!festejando && HayQueFestejar())
+            {
+                festejando = true;
+                animador.speed = Random.Range(0.9f, 1.1f);   // que no bailen todas al mismo compás
+            }
+            pose = festejando ? 4 : poseLlegada;
+
+            // Mira hacia el edificio (con preocupación) o, si festeja, también hacia él.
+            Vector3 hacia = CentroEdificio - transform.position;
+            hacia.y = 0f;
+            if (hacia.sqrMagnitude > 0.01f && quieta)
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(hacia), 120f * Time.deltaTime);
+            }
+        }
+        animador.SetInteger("Pose", pose);
     }
 
     void HacerRutina()
@@ -289,6 +349,7 @@ public class PersonaSimulacro : MonoBehaviour
         if (espera <= 0f && destinos.Count > 0)
         {
             espera = Random.Range(2f, 6f);
+            ElegirPoseRutina();
             Ir(destinos[Random.Range(0, destinos.Count)]);
         }
     }

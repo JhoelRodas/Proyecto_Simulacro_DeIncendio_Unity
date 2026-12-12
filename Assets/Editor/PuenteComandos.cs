@@ -151,6 +151,10 @@ public static class PuenteComandos
             case "raton":
                 return PuenteEntradas.Raton(argumento);
 
+            case "festejo":
+                PersonaSimulacro.ForzarFestejo = true;
+                return "OK las personas salvadas festejan";
+
             case "velocidad":
                 if (!EditorApplication.isPlaying) { return "NO: solo en Play"; }
                 Time.timeScale = float.Parse(argumento.Trim(), System.Globalization.CultureInfo.InvariantCulture);

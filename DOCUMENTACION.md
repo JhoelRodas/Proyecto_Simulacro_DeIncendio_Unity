@@ -192,3 +192,24 @@ Se probó el juego de punta a punta con el puente de comandos, que ahora simula 
 | Puerta de la sala de docentes lejos de la escalera | ✅ capturas del patio |
 | Abrir una puerta con E y se cierra con E | ✅ mensaje y movimiento de la hoja |
 | Evacuación con los nuevos muebles y puertas | ✅ 20/20 normales salvadas, sin personas atascadas |
+
+### Etapa 12 — Animaciones nuevas, puertas sin atravesar y voces (12 de diciembre)
+**Animaciones (Quaternius, licencia CC0).** Se descargaron los packs gratuitos *Universal Animation Library* 1 y 2 de [OpenGameArt](https://opengameart.org/content/universal-animation-library) (carpeta `Assets/Personajes/Quaternius`, con su licencia). Menú **FICCT → 16** los importa como Humanoid y **FICCT → 17** agrega al Animator de las personas el parámetro `Pose` con estas animaciones:
+| Pose | Animación | Cuándo |
+|---|---|---|
+| 1 | Terrified (Mixamo) | al llegar al patio: asustadas, mirando al edificio |
+| 5 | Idle_No_Loop | al llegar: niegan con la cabeza |
+| 2 | Idle_TalkingPhone_Loop | al llegar o en la rutina: llaman por teléfono |
+| 3 | Idle_Talking_Loop | al llegar o en la rutina: conversan |
+| 4 | Dance_Loop | festejo cuando se salvan todos (o el simulacro termina con éxito) |
+Las personas ya no quedan quietas: durante la rutina, cuando se detienen, conversan o llaman por teléfono, y al llegar al patio se giran hacia el edificio y repiten una animación continua.
+
+**Puertas.** La hoja abierta es ahora un obstáculo del NavMesh (se activa sólo cuando está del todo abierta), así las personas la rodean en vez de atravesarla; además la puerta se abre desde 3 m, a mayor velocidad.
+
+**Voces (3D).** Audios en español generados con la voz *Microsoft Sabina* (`Assets/Resources/Voces`): pedidos de ayuda, gritos de pánico, alivio y agradecimiento. `VocesPersona` los reproduce con sonido espacial: las personas atrapadas o desorientadas piden ayuda cada 6 a 11 s, para que el jugador las **encuentre por el sonido**; los que evacúan gritan de vez en cuando; al rescatar a alguien dice "gracias"; al llegar y al festejar hay voces de alivio.
+
+| Prueba | Resultado |
+|---|---|
+| Poses al llegar al patio (capturas) | ✅ variadas y con movimiento |
+| Festejo (baile) | ✅ |
+| Voces durante la alarma | ✅ entre 3 y 6 sonando a la vez de 25 personas |

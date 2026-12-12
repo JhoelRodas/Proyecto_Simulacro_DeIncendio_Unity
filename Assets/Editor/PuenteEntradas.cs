@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -111,6 +112,7 @@ public static class PuenteEntradas
         int encendidos = 0, apagados = 0;
         foreach (Fuego f in Fuego.Todos) { if (f.Apagado) { apagados++; } else if (f.Encendido) { encendidos++; } }
         sb.AppendLine("Bloques del jugador colocados: " + UnityEngine.Object.FindObjectsByType<BloqueJugador>(FindObjectsSortMode.None).Length);
+        sb.AppendLine("Voces: sonando=" + UnityEngine.Object.FindObjectsByType<VocesPersona>(FindObjectsSortMode.None).Count(v => v.GetComponent<AudioSource>().isPlaying) + " de " + UnityEngine.Object.FindObjectsByType<VocesPersona>(FindObjectsSortMode.None).Length + " personas con voz");
         sb.AppendLine("Fuegos: encendidos=" + encendidos + " apagados=" + apagados + " total=" + Fuego.Todos.Count);
         var fu = new List<string>();
         foreach (Fuego f in Fuego.Todos) { fu.Add(f.name + (f.Apagado ? "[apagado]" : f.Encendido ? "[arde]" : "[inactivo]") + f.transform.position.ToString("0.0")); }

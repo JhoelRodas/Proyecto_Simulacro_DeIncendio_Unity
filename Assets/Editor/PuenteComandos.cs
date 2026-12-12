@@ -18,7 +18,7 @@ using UnityEngine;
 //   estado                       informa si está en Play, compilando, y la escena abierta
 //   captura <ruta.png>           foto de la cámara principal (en Play) o de la vista Scene (si no)
 //   pantalla <ruta.png>          foto de la ventana Game completa (con el HUD); solo en Play
-//   teletransportar x y z [giro] mueve al jugador (solo en Play); giro = grados hacia dónde mira
+//   teletransportar x y z [giro [inclinacion]] mueve al jugador (solo en Play); giro = grados hacia dónde mira
 //   emergencia                   dispara la alarma ya (solo en Play)
 // No actúa si hay errores de compilación (Unity no carga el script en ese caso).
 [InitializeOnLoad]
@@ -145,6 +145,20 @@ public static class PuenteComandos
             case "vista":
                 return Vista(argumento);
 
+            case "tecla":
+                return PuenteEntradas.Tecla(argumento);
+
+            case "raton":
+                return PuenteEntradas.Raton(argumento);
+
+            case "velocidad":
+                if (!EditorApplication.isPlaying) { return "NO: solo en Play"; }
+                Time.timeScale = float.Parse(argumento.Trim(), System.Globalization.CultureInfo.InvariantCulture);
+                return "OK velocidad del juego x" + Time.timeScale;
+
+            case "juego":
+                return PuenteEntradas.Juego();
+
             case "pantalla":
                 if (!EditorApplication.isPlaying) { return "NO: solo en Play"; }
                 Directory.CreateDirectory(Path.GetDirectoryName(argumento));
@@ -227,7 +241,7 @@ public static class PuenteComandos
             string ruta = agente == null ? "-" : agente.pathStatus + (agente.hasPath ? " resta=" + agente.remainingDistance.ToString("0.0") : " sinRuta");
             if (p.Estado == EstadoPersona.Evacuando && v < 0.1f) { quietas++; }
             Vector3 pos = p.transform.position;
-            sb.AppendLine(p.name + " | " + estado + " | " + p.tipo + " | pos=(" + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0") + "," + pos.z.ToString("0.0") + ") vel=" + v.ToString("0.0") + " | " + ruta);
+            sb.AppendLine(p.name + " (P" + p.piso + ") | " + estado + " | " + p.tipo + " | pos=(" + pos.x.ToString("0.0") + "," + pos.y.ToString("0.0") + "," + pos.z.ToString("0.0") + ") vel=" + v.ToString("0.0") + " | " + ruta + (agente != null ? " desired=" + agente.desiredVelocity.magnitude.ToString("0.0") + " stopped=" + agente.isStopped + " pending=" + agente.pathPending + " speed=" + agente.speed.ToString("0.0") + " destino=" + agente.destination.ToString("0.0") + " enNavMesh=" + agente.isOnNavMesh : ""));
         }
         sb.AppendLine("RESUMEN: " + string.Join(", ", conteo) + " | evacuando sin moverse=" + quietas + " | cambiosDeRuta=" + PersonaSimulacro.CambiosDeRuta + " | derrumbe=" + RutaBloqueada.Activa);
         return sb.ToString();
@@ -286,7 +300,7 @@ public static class PuenteComandos
         jugador.Teletransportar(pos);
         if (p.Length >= 4)
         {
-            jugador.transform.rotation = Quaternion.Euler(0f, float.Parse(p[3], c), 0f);
+            jugador.Orientar(float.Parse(p[3], c), p.Length >= 5 ? float.Parse(p[4], c) : 0f);   // giro y, si se da, inclinación (+ = hacia abajo)
         }
         return "OK jugador en " + pos;
     }

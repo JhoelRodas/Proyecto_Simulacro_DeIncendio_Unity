@@ -26,6 +26,7 @@ public class SaludJugador : MonoBehaviour
 
     // Para que otros scripts sepan si el jugador ya perdió.
     public bool Derrotado => derrotado;
+    public float Vida => vida;
 
     void Start()
     {
@@ -125,7 +126,8 @@ public class SaludJugador : MonoBehaviour
         controlador.enabled = false;   // ya no se mueve, y su OnDisable libera el ratón
         llamasEnVista.Stop();
         sonidoQuemadura.Stop();
-        mensajeFinal.SetActive(true);
+        // Con el GestorSimulacro, la pantalla de resultados ya explica el final (y evita textos encimados).
+        if (GestorSimulacro.Instancia == null) { mensajeFinal.SetActive(true); }
         Debug.Log("El jugador se quemó.");
     }
 }

@@ -127,6 +127,14 @@ public class ControladorPrimeraPersona : MonoBehaviour
         controlador.Move(movimiento * Time.deltaTime);
     }
 
+    // Para pruebas automáticas: fija hacia dónde mira el jugador (giro a los lados y arriba/abajo, en grados).
+    public void Orientar(float giro, float inclinacion)
+    {
+        transform.rotation = Quaternion.Euler(0f, giro, 0f);
+        giroVertical = Mathf.Clamp(inclinacion, -limiteVertical, limiteVertical);
+        camara.localRotation = Quaternion.Euler(giroVertical, 0f, 0f);
+    }
+
     // CharacterController impide mover al jugador directamente: se apaga, se mueve y se enciende.
     public void Teletransportar(Vector3 posicion)
     {

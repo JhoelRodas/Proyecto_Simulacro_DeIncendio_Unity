@@ -180,6 +180,7 @@ public class ConstructorBloques : MonoBehaviour
 
     void OnGUI()
     {
+        if (GestorSimulacro.Instancia != null && GestorSimulacro.Instancia.Terminado) { return; }
         var estilo = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.LowerRight };
         estilo.normal.textColor = new Color(1f, 1f, 1f, 0.9f);
         string texto = modoConstruccion

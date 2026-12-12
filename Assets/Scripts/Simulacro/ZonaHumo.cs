@@ -113,14 +113,34 @@ public class ZonaHumo : MonoBehaviour
         float dentro = 1f - distancia / radio;
         dentro = Mathf.Clamp01(dentro * 1.4f);
 
-        // Una pared entre el fuego y el punto frena casi todo el humo.
+        // Una pared entre el fuego y el punto frena casi todo el humo. Los personajes (jugador, personas) y los
+        // fuegos no cuentan como pared: si no, la propia cápsula del jugador de pie "taparía" el humo.
         Vector3 desde = transform.position + Vector3.up * 1.5f;
         Vector3 hasta = new Vector3(punto.x, transform.position.y + 1.5f, punto.z);
-        if (Physics.Linecast(desde, hasta, ~0, QueryTriggerInteraction.Ignore))
+        if (HayPared(desde, hasta))
         {
             dentro *= 0.2f;
         }
         return dentro * vigor;
+    }
+
+    static readonly RaycastHit[] golpes = new RaycastHit[16];
+
+    static bool HayPared(Vector3 desde, Vector3 hasta)
+    {
+        Vector3 d = hasta - desde;
+        int n = Physics.RaycastNonAlloc(desde, d.normalized, golpes, d.magnitude, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            Collider c = golpes[i].collider;
+            if (c.GetComponentInParent<PersonaSimulacro>() != null || c.GetComponentInParent<CharacterController>() != null
+                || c.GetComponentInParent<Fuego>() != null || c.GetComponentInParent<ControladorPrimeraPersona>() != null)
+            {
+                continue;
+            }
+            return true;
+        }
+        return false;
     }
 
     void OnDestroy()

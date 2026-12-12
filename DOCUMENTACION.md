@@ -12,14 +12,14 @@ Leyenda: ✅ hecho y probado · 🟡 escrito pero **sin probar en Unity** · ❌
 | 1 | Edificio ≥4 pisos, aulas, laboratorio, escalera, patio como punto de encuentro | ✅ | Etapa 1. El "laboratorio" son las salas de cómputo del piso 4 |
 | 1 | ≥2 salidas (una de emergencia) | ✅ | Salida principal (pórtico) y de emergencia (fondo del pasillo sur) |
 | 1 | Colisiones coherentes y no salir del escenario | ✅ | Colliders de los cubos, muros del perímetro y `LimiteEscenario` |
-| 2 | ≥20 personas con NavMesh en distintas aulas y pisos | 🟡 | Etapa 4: 25 personas. Falta probar que suban y bajen escaleras |
-| 2 | Actividad propia antes de la alarma | 🟡 | `PersonaSimulacro`, estado Rutina (25 s antes de la alarma) |
-| 2 | Evacuan con la alarma, velocidad y ruta variables | 🟡 | Estado Evacuando: velocidad, retardo y salida al azar. **Evacúan, pero falta pulir (se deja para el final, junto con las animaciones)** |
-| 2 | ≥1 persona desorientada hasta que el jugador la guía | 🟡 | Tipo Desorientada (amarilla) + tecla E |
-| 3 | Salvar ≥3 personas atrapadas con E, que te siguen a la salida | 🟡 | 4 atrapadas (rojas) + estado Siguiendo |
-| 3 | ≥1 misión adicional | 🟡 | Revisar el aula vacía del piso 2 |
-| 3 | Pantalla de resultados (tiempo, salvadas, misiones, éxito/fracaso, reiniciar) | 🟡 | `GestorSimulacro` (OnGUI) |
-| 4a | Extintor con raycast y partículas | 🟡 | `Extintor`, `ExtintorRecogible`, menú FICCT → 10. Un extintor por piso junto al ascensor; E recoge, clic izq. dispara, G suelta |
+| 2 | ≥20 personas con NavMesh en distintas aulas y pisos | ✅ | Etapa 4: 25 personas. Probado: 5 normales por piso + 4 atrapadas + 1 desorientada; las de los pisos 2 a 4 bajan por las escaleras |
+| 2 | Actividad propia antes de la alarma | ✅ | `PersonaSimulacro`, estado Rutina (25 s antes de la alarma) |
+| 2 | Evacuan con la alarma, velocidad y ruta variables | ✅ | Estado Evacuando: velocidad, retardo y salida al azar. Probado: algunas caminan y otras corren, con retardo de reacción y elección de salida por la ruta más corta |
+| 2 | ≥1 persona desorientada hasta que el jugador la guía | ✅ | Tipo Desorientada (amarilla) + tecla E |
+| 3 | Salvar ≥3 personas atrapadas con E, que te siguen a la salida | ✅ | 4 atrapadas (rojas) + estado Siguiendo |
+| 3 | ≥1 misión adicional | ✅ | Revisar el aula vacía del piso 2 |
+| 3 | Pantalla de resultados (tiempo, salvadas, misiones, éxito/fracaso, reiniciar) | ✅ | `GestorSimulacro` (OnGUI) |
+| 4a | Extintor con raycast y partículas | ✅ | `Extintor`, `ExtintorRecogible`, menú FICCT → 10. Un extintor por piso junto al ascensor; E recoge, clic izq. dispara, G suelta |
 | 4b | Propagación de fuego y humo con corrutinas; más daño de pie que agachado | ✅ | `SistemaFuego` (corrutina de brotes) + `ZonaHumo` (nube de humo por foco que crece y baja, sin niebla global) + `HumoJugador` (daño según la zona; agachado ×0,25; velo gris local). Menú FICCT → 11 |
 | 4c | Ruta bloqueada con NavMeshObstacle (carve) y recálculo | ✅ | `RutaBloqueada`: derrumbe con carve en la escalera central a los 18 s; `ConstructorBloques`: el jugador coloca bloques (B, clic derecho, X) que también recortan el NavMesh; `PersonaSimulacro` recalcula la ruta por el NavMesh cada ~0,8 s y cambia de salida. Menús FICCT → 11 y 15 |
 | 4d | Señalización/iluminación de emergencia con Shader Graph (normal, emergencia, salida bloqueada) y corte de luces normales | ✅ | `Assets/Shaders/SG_Emergencia.shadergraph` (generado por FICCT → 13) + `LucesEdificio` + `SenalSalida` (FICCT → 12). Probado con capturas: cartel verde, verde pulsante, rojo "BLOQUEADA"; lámparas se cortan y salen las rojas |
@@ -153,3 +153,27 @@ Herramientas de prueba: `FICCT → 8` (desfile de personajes numerados) y `FICCT
 - **Sala de docentes (cuarto nuevo):** está al oeste de la escalera central, bajo la terraza (X de 6 a 12, Z de 10 a 16). Tiene paredes propias, una puerta hacia el patio (X = 7), una ventana al norte y un cartel "SALA DE DOCENTES" (TextMeshPro) sobre la puerta. Dentro hay una mesa de reuniones con 5 sillas, dos escritorios con silla, casilleros, estante y una pizarra blanca. Se genera en `GeneradorFICCT.SalaDocentes` (FICCT → 2a), con el marcador `P1_Docentes`. El cuarto del este (X 20–26) se queda como estaba.
 - **Bancas:** el prefab `Banca_Tablones` se coloca ahora a lo largo de Z (de cara al patio, como en la terraza) y un 30 % más grande (`EscalaBancas`). Planta baja: 3 en el patio cubierto y 2 en la plaza sur. Piso 2 (terraza): 5 (3 junto al borde y 2 más atrás). Se generan en `BancasPlantaBaja` y `Portico`.
 - Tras regenerar la planta baja se vuelve a hornear el NavMesh (FICCT → 14) y se regeneran las luces (FICCT → 12).
+
+### Etapa 10 — Pruebas a fondo (12 de diciembre)
+Se probó el juego de punta a punta con el puente de comandos, que ahora simula **teclado y ratón reales** (Input System): `tecla`, `raton`, `teletransportar x y z giro inclinación`, `velocidad`, `personas` y `juego` (estado del simulacro, vida, fuegos, misión, daño por humo).
+
+| Prueba | Resultado |
+|---|---|
+| Reparto de personas antes de la alarma | ✅ 25 personas: 5 normales por piso (4 pisos), 4 atrapadas, 1 desorientada. Las 25 se mueven con su rutina |
+| Evacuación y escaleras | ✅ Las 20 normales llegan al punto de encuentro, incluidas las de los pisos 2 a 4 (bajan por las escaleras) |
+| Ruta bloqueada | ✅ A los 18 s cae el derrumbe en la escalera central; entre 2 y 5 personas cambian de ruta |
+| Extintor (E, clic izquierdo, G) | ✅ Se toma con E, apaga el fuego con el clic izquierdo, se suelta con G y se vuelve a recoger |
+| Propagación del fuego | ✅ Brotan fuegos nuevos cerca de uno encendido, en el mismo piso |
+| Humo: más daño de pie que agachado | ✅ Misma densidad: 8,0 de daño/s de pie y 2,0 agachado. Lejos del humo: 0 |
+| Rescates con E | ✅ Las 3 personas rescatadas siguen al jugador y se salvan en la salida; cuenta 3/3 |
+| Misión extra con E | ✅ Revisar el aula vacía (piso 2) |
+| Pantalla de resultados | ✅ Éxito (tiempo, salvadas, rescates, misión), fracaso por tiempo ("Faltaron rescates. No revisaste el aula vacía"), fracaso por quemarse |
+| Reiniciar con R | ✅ Vuelve todo al inicio (25 personas en rutina, 0 salvadas, fuegos apagados) |
+| Bloques del jugador (B, clic derecho, X) | ✅ El recuadro verde aparece solo en modo construcción; se coloca y se quita |
+| Excepciones en la consola durante las pruebas | ✅ Ninguna |
+
+**Errores encontrados y corregidos en estas pruebas**
+1. **El humo hacía menos daño de pie que agachado** (al revés de lo pedido): el rayo que decide si hay una pared entre el fuego y el jugador chocaba con la cápsula del propio jugador de pie. Ahora ignora personajes y fuegos (`ZonaHumo.HayPared`).
+2. **La alarma podía dispararse dos veces** (la automática de 25 s más otra) y reiniciaba a las personas que ya seguían al jugador: `GestorEmergencia` ahora solo suena una vez.
+3. **El NavMesh horneado no se guardaba como archivo** (solo en memoria): `FICCT → 14` ahora lo escribe en `Assets/Scenes/Escenario/NavMesh-NavMesh.asset`.
+4. **Textos encimados en la pantalla de resultados** ("¡HUMO!", "TE QUEMASTE", ayuda de construcción): se ocultan al terminar.

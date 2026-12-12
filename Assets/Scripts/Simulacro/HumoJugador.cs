@@ -9,6 +9,9 @@ public class HumoJugador : MonoBehaviour
     [SerializeField] float danoMaximoPorSegundo = 8f;
     [SerializeField] float factorAgachado = 0.25f;   // agachado recibe solo la cuarta parte
 
+    public float DanoPorSegundo => danoActual;   // para pruebas y HUD
+    public float Velo => velo;
+
     SaludJugador salud;
     ControladorPrimeraPersona control;
     float danoActual;
@@ -52,7 +55,7 @@ public class HumoJugador : MonoBehaviour
             GUI.color = anterior;
         }
 
-        if (danoActual < 0.3f)
+        if (danoActual < 0.3f || (GestorSimulacro.Instancia != null && GestorSimulacro.Instancia.Terminado))
         {
             return;
         }

@@ -24,6 +24,13 @@ public class GestorSimulacro : MonoBehaviour
     int rescatadas;
     bool terminado;
     public bool Terminado => terminado;
+    public int Salvadas => salvadas;
+    public int Rescatadas => rescatadas;
+    public int Total => total;
+    public bool MisionExtraHecha => misionExtra;
+    public bool Exito => exito;
+    public string Motivo => motivo;
+    public float Tiempo => tiempo;
     bool exito;
     string motivo = "";
     float tiempo;

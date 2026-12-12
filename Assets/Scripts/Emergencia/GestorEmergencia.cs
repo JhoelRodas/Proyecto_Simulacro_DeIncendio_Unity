@@ -16,8 +16,13 @@ public class GestorEmergencia : MonoBehaviour
         Invoke(nameof(IniciarEmergencia), segundosAntesDeEmpezar);        
     }
 
+    bool iniciada;   // la alarma solo suena una vez (si se llama dos veces, no se repite ni reinicia a las personas)
+
     public void IniciarEmergencia()
     {
+        if (iniciada) { return; }
+        iniciada = true;
+        CancelInvoke(nameof(IniciarEmergencia));
         Debug.Log("!Empezo la emergencia!");
         alIniciarEmergencia.Invoke();
         EmergenciaIniciada?.Invoke();

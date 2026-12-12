@@ -137,7 +137,7 @@ Herramientas de prueba: `FICCT → 8` (desfile de personajes numerados) y `FICCT
 - **Escalera de emergencia exterior (este):** `GeneradorFICCT.EscaleraEste`, dos tramos con descanso por piso, pegada a la pared del fondo (X = 62). En los pisos 2 a 4 hay una puerta al final del pasillo que da a una plataforma. Con esto cada piso tiene **dos rutas reales**. Se regenera con FICCT → 2 y se vuelve a hornear con FICCT → 14.
 - **Decisión de ruta inteligente (`PersonaSimulacro`):** cada persona calcula con `NavMesh.CalculatePath` la **longitud real** del camino a cada salida (con un pequeño sesgo personal) y elige la más corta. Cada ~0,8 s vuelve a pensar: si su ruta quedó bloqueada, cambia a la otra; si ninguna es alcanzable, espera con una bolita naranja. El HUD cuenta "Personas que cambiaron de ruta".
 - **Derrumbe (`RutaBloqueada`):** a los 18 s de la alarma cae un derrumbe sobre el descanso de la escalera central (NavMeshObstacle con *carve*). Los carteles "SALIDA" de esa escalera pasan al estado rojo "BLOQUEADA" del Shader Graph, y en cada piso hay un cartel verde "SALIDA EMERGENCIA" junto a la puerta de la escalera este.
-- **Bloques del jugador (`ConstructorBloques`):** tecla **B** activa el modo construcción (aparece el recuadro de vista previa, verde si se puede y rojo si no); **clic derecho** coloca un cubo de 1 m alineado a una cuadrícula y que se puede apilar; **X** quita el que miras. Cada bloque tiene `NavMeshObstacle` con *carve*, así que las personas recalculan al instante. Máximo 60. Menú FICCT → 15.
+- **Bloques del jugador (`ConstructorBloques`):** tecla **Q** activa el modo construcción (aparece el recuadro de vista previa, verde si se puede y rojo si no); **clic derecho** coloca un cubo de 1 m alineado a una cuadrícula y que se puede apilar; **X** quita el que miras. Cada bloque tiene `NavMeshObstacle` con *carve*, así que las personas recalculan al instante. Máximo 60. Menú FICCT → 15.
 - **Pruebas con el puente:** con el derrumbe, 5 personas cambiaron de ruta y las 20 normales se salvaron; con 4 bloques sobre el descanso de la escalera este, otra persona cambió de ruta y, al cerrarse también la central, las de arriba quedaron esperando (naranja).
 
 ### Etapa 8 — Humo por zonas e iluminación de la emergencia (12 de diciembre)
@@ -169,7 +169,7 @@ Se probó el juego de punta a punta con el puente de comandos, que ahora simula 
 | Misión extra con E | ✅ Revisar el aula vacía (piso 2) |
 | Pantalla de resultados | ✅ Éxito (tiempo, salvadas, rescates, misión), fracaso por tiempo ("Faltaron rescates. No revisaste el aula vacía"), fracaso por quemarse |
 | Reiniciar con R | ✅ Vuelve todo al inicio (25 personas en rutina, 0 salvadas, fuegos apagados) |
-| Bloques del jugador (B, clic derecho, X) | ✅ El recuadro verde aparece solo en modo construcción; se coloca y se quita |
+| Bloques del jugador (Q, clic izquierdo coloca, clic derecho quita) | ✅ El recuadro verde aparece solo en modo construcción; se coloca y se quita |
 | Excepciones en la consola durante las pruebas | ✅ Ninguna |
 
 **Errores encontrados y corregidos en estas pruebas**
@@ -220,3 +220,10 @@ Las personas ya no quedan quietas: durante la rutina, cuando se detienen, conver
 
 ### Etapa 14 — Se quitan las voces de los personajes (12 de diciembre)
 Las voces de las personas (pedidos de ayuda, pánico, alivio) no quedaron bien, así que se quitaron: se eliminaron `VocesPersona.cs` y los audios de `Assets/Resources/Voces`. Se conserva la **sirena 3D** de la Etapa 13 y el aviso en pantalla. (Las secciones anteriores de voces quedan como registro del intento.)
+
+### Etapa 15 — Teclas definidas por el jugador (12 de diciembre)
+El PDF solo fija la tecla **E** (interactuar con las personas atrapadas); el resto se eligió libremente:
+- **Q**: entrar/salir del modo construcción. **Clic izquierdo**: colocar bloque. **Clic derecho**: quitar el bloque que miras.
+- **F**: soltar el extintor.
+- En modo construcción el extintor no dispara (el clic izquierdo es para colocar), así no se mezclan.
+- README actualizado con la tabla de controles.

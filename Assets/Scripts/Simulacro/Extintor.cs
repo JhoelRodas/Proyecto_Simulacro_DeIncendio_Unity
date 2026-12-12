@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// El extintor del jugador. Se recoge con E, se dispara con el clic izquierdo y se suelta con G.
+// El extintor del jugador. Se recoge con E, se dispara con el clic izquierdo y se suelta con F.
 // Dos partes: un chorro de PARTÍCULAS (lo que se ve) y un RAYCAST (lo que realmente apaga el fuego).
 public class Extintor : MonoBehaviour
 {
@@ -65,13 +65,13 @@ public class Extintor : MonoBehaviour
 
     void Update()
     {
-        if (Tiene && Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
+        if (Tiene && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
         {
             Soltar();
             return;
         }
 
-        bool disparando = Tiene && carga > 0f && Mouse.current != null && Mouse.current.leftButton.isPressed;
+        bool disparando = Tiene && !ConstructorBloques.EnModoConstruccion && carga > 0f && Mouse.current != null && Mouse.current.leftButton.isPressed;
 
         if (chorro != null)
         {
@@ -121,6 +121,6 @@ public class Extintor : MonoBehaviour
         GUI.color = Color.white;
         GUI.Label(new Rect(x, y, 400, 28), "Extintor: " + Mathf.RoundToInt(100f * carga / cargaMaxima) + " %   (clic izq.)", estilo);
         GUI.Label(new Rect(x, y + 30, 400, 28), "Fuegos apagados: " + apagados + "/" + Fuego.Todos.Count, estilo);
-        GUI.Label(new Rect(x, y + 60, 400, 28), "G: soltar el extintor", estilo);
+        GUI.Label(new Rect(x, y + 60, 400, 28), "F: soltar el extintor", estilo);
     }
 }

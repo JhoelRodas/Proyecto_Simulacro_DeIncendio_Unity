@@ -4,9 +4,9 @@ using UnityEngine.AI;
 using UnityEngine.InputSystem;
 
 // Bloqueos que coloca el jugador, estilo Minecraft, para mostrar cómo las personas cambian de ruta.
-//   B:            entra/sale del modo construcción (solo ahí aparece el recuadro de vista previa).
-//   Clic derecho: coloca un bloque donde miras (recuadro verde = se puede, rojo = no).
-//   Tecla X:      quita el bloque que miras.
+//   Q:            entra/sale del modo construcción (solo ahí aparece el recuadro de vista previa).
+//   Clic izquierdo: coloca un bloque donde miras (recuadro verde = se puede, rojo = no).
+//   Clic derecho: quita el bloque que miras (el izquierdo coloca).
 // Cada bloque lleva un NavMeshObstacle con "Carve": recorta el NavMesh y las personas recalculan su ruta.
 public class ConstructorBloques : MonoBehaviour
 {
@@ -40,7 +40,8 @@ public class ConstructorBloques : MonoBehaviour
         if (vista != null) { Destroy(vista); }
     }
 
-    bool modoConstruccion;   // se activa/desactiva con la tecla B
+    public static bool EnModoConstruccion;   // lo lee el extintor: en este modo el clic izquierdo coloca bloques
+    bool modoConstruccion;   // se activa/desactiva con la tecla Q
 
     void Update()
     {
@@ -48,11 +49,12 @@ public class ConstructorBloques : MonoBehaviour
         if (camara == null || Keyboard.current == null || Mouse.current == null) { return; }
         if (GestorSimulacro.Instancia != null && GestorSimulacro.Instancia.Terminado) { vista.SetActive(false); return; }
 
-        // B: entra o sale del modo construcción (el recuadro solo aparece dentro de este modo).
-        if (Keyboard.current.bKey.wasPressedThisFrame)
+        // Q: entra o sale del modo construcción (el recuadro solo aparece dentro de este modo).
+        if (Keyboard.current.qKey.wasPressedThisFrame)
         {
             modoConstruccion = !modoConstruccion;
         }
+        EnModoConstruccion = modoConstruccion;
         if (!modoConstruccion)
         {
             vista.SetActive(false);
@@ -68,8 +70,8 @@ public class ConstructorBloques : MonoBehaviour
             if (propio != null) { bloqueMirado = propio.gameObject; }
         }
 
-        // Quitar con X.
-        if (Keyboard.current.xKey.wasPressedThisFrame && bloqueMirado != null)
+        // Quitar con el clic derecho.
+        if (Mouse.current.rightButton.wasPressedThisFrame && bloqueMirado != null)
         {
             bloques.Remove(bloqueMirado);
             Destroy(bloqueMirado);
@@ -93,7 +95,7 @@ public class ConstructorBloques : MonoBehaviour
             vistaRender.material.SetColor("_BaseColor", valido ? verde : rojo);
         }
 
-        if (Mouse.current.rightButton.wasPressedThisFrame && valido)
+        if (Mouse.current.leftButton.wasPressedThisFrame && valido)
         {
             Colocar(centro);
         }
@@ -184,8 +186,8 @@ public class ConstructorBloques : MonoBehaviour
         var estilo = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.LowerRight };
         estilo.normal.textColor = new Color(1f, 1f, 1f, 0.9f);
         string texto = modoConstruccion
-            ? "MODO CONSTRUCCIÓN   Clic derecho: colocar   X: quitar   B: salir   (" + bloques.Count + "/" + maximoBloques + ")"
-            : "B: modo construcción (bloquear rutas)";
+            ? "MODO CONSTRUCCIÓN   Clic izq.: colocar   Clic der.: quitar   Q: salir   (" + bloques.Count + "/" + maximoBloques + ")"
+            : "Q: modo construcción (bloquear rutas)";
         GUI.Label(new Rect(Screen.width - 620, Screen.height - 70, 600, 28), texto, estilo);
     }
 }

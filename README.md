@@ -21,10 +21,10 @@ emergencia. El tiempo límite es de **4 minutos** desde la alarma.
 | **C** o **Ctrl** | Agacharse (el humo hace menos daño; se camina más lento) |
 | **E** | Tomar un extintor; guiar a una persona; cumplir la misión del aula |
 | **Clic izquierdo** (mantener) | Disparar el extintor |
-| **B** | Modo construcción: muestra un recuadro verde/rojo donde caería un bloque |
-| **Clic derecho** (modo construcción) | Colocar un bloque que bloquea el paso (las personas buscan otra ruta) |
-| **X** (modo construcción) | Quitar el bloque que miras |
-| **G** | Soltar el extintor (conserva la carga que le quede) |
+| **Q** | Modo construcción: muestra un recuadro verde/rojo donde caería un bloque |
+| **Clic izquierdo** (modo construcción) | Colocar un bloque que bloquea el paso (las personas buscan otra ruta) |
+| **Clic derecho** (modo construcción) | Quitar el bloque que miras |
+| **F** | Soltar el extintor (conserva la carga que le quede) |
 | **R** | Reiniciar (en la pantalla de resultados o si te quemas) |
 
 ### Misiones
